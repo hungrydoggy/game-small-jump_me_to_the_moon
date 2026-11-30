@@ -331,6 +331,9 @@ static uint32_t __countDescendantsHasOnUpdate (
     if (def->fsm.get() != nullptr)
         *ecs::GrowableArrayOp::push(&all_traits) = (TraitDefHeader*)def->fsm.get();
 
+    if (def->action_map.get() != nullptr)
+        *ecs::GrowableArrayOp::push(&all_traits) = (TraitDefHeader*)def->action_map.get();
+
     if (def->body.get() != nullptr)
         *ecs::GrowableArrayOp::push(&all_traits) = (TraitDefHeader*)def->body.get();
 

@@ -2,31 +2,24 @@ Scene:
   include_part:
     '''{
       #include <common/core/log.h>
+      #include <common/core/math.h>
       #include <common/event/pointer_event.h>
       #include <content/physics/body.h>
       #include <content/trait/camera.h>
       #include <content/object.h>
+      #include <content/project.h>
       #include <content/scene.h>
     '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+
+        extern Project g_project;
+
+      } // namespace fun_gate
+    '''
   nam: 'game_scene'
-  ref:
-    'max_ball_count': 5
-  dat:
-    'stage_no': 1
-    'score': 0
-    'cage_count'   : 0
-    'rescued_count': 0
-    'ball_count': 2
-    'max_ball_count': '$max_ball_count'
   fnc:
-    '%onPointerMove':
-      '''{(Scene* self, PointerEvent* event)
-        self->sendMessage("/", hashString64("~onPointerMove"), event);
-      '''
-    '%onPointerPressed':
-      '''{(Scene* self, PointerEvent* event)
-        self->sendMessage("/", hashString64("~onPointerPressed"), event);
-      '''
     '~test':
       '''{(Scene* self, float a, float b)
         LOG("a + b = %f", a + b);
@@ -37,135 +30,10 @@ Scene:
       scl: 0.01
       dof: ['PLANE2D']
   fsm: '@./game.scn.fsm'
-  acm: '@./game.scn.acm'
   chl:
-    - '@objects/paddle_bar.obj':
-      nam: 'paddle_bar'
-      ref:
-        width: 100
-      pos: [0, '=30 - RefVar("half_game_height")', 400]
 
-    - Obj:
-      nam: 'balls'
-      ref:
-        width: 25
-        speed: 400
-      pos: [0, 0, 300]
-      chl:
-        '!seq.map':
-          src:
-            '!seq.intSeq': {'end': 10}
-          nod:
-            '@objects/ball.obj':
-              atv: false
-              pos: ['=RefVar("i") * 40 + RefVar("cnt") * -0.5f', 0, 0]
-
-    - Obj:
-      nam: 'bricks'
-      ref:
-        width: 100
-        test: '=RefVar("width") * 5'
-      pos: [0, 0, 10]
-      chl:
-        '!seq.concat':
-          - '!seq.map':
-            src:
-              '!seq.intSeq': {'end': 5}
-            nod:
-              '@objects/bricks/grass_brick.obj':
-                pos: ['= RefVar("i") * RefVar("width") + RefVar("width") * RefVar("cnt") * -0.5f', 0, '!rand.draw':[0, '$cnt']]
-          - '!seq.map':
-            src:
-              '!seq.intSeq': {'end': 5}
-            nod:
-              '@objects/bricks/log_brick.obj':
-                pos: ['= RefVar("i") * RefVar("width") + RefVar("width") * RefVar("cnt") * -0.5f', -50, '!rand.draw':[0, '$cnt']]
-          - '!seq.map':
-            src:
-              '!seq.intSeq': {'end': 5}
-            nod:
-              '@objects/bricks/stone_brick.obj':
-                ref:
-                  width: 50
-                pos: ['= RefVar("i") * RefVar("width") + RefVar("width") * RefVar("cnt") * -0.5f', -100, '!rand.draw':[0, '$cnt']]
-
-    - Obj:
-      nam: 'cages'
-      pos: [0, 0, 200]
-      chl:
-        '!seq.concat':
-          - '!seq.map':
-            src:
-              '!seq.intSeq': {'end': 2}
-            nod:
-              '@objects/cages/wooden_cage.obj':
-                pos: ['= RefVar("i") * RefVar("width") + RefVar("width") * RefVar("cnt") * -0.5f', 100, '!rand.draw':[0, '$cnt']]
-
-    - Obj:
-      nam: 'birds'
-      ref:
-        width: 30
-      pos: [0, 0, 600]
-      chl:
-        '!seq.concat':
-          - '!seq.map':
-            src:
-              '!seq.intSeq': {'end': 2}
-            nod:
-              '@objects/birds/sparrow.obj':
-                atv: false
-                pos: [0, 0, '!rand.draw':[0, '$cnt']]
-
-    - Obj:
+    - '@objects/waterfall/bg.obj':
       nam: 'bg'
-      pos: [0, 0, -100]
-      vie:
-        Image:
-          tex: 'textures/bg.png'
-          siz: ['$game_width', '$game_height']
-          pvt: [0.5, 0.5]
-
-    - '@objects/game_scene/boundary.obj':
-      nam: 'boundary'
-
-    - Obj:
-      nam: 'out'
-      fnc:
-        '%onBodyContact':
-          '''{(Object* self, Object* opposite, PhysicsCollisionEvent* event, PhysicsContactPoint* contact_points)
-            self->sendMessage("/", "~onOut", opposite);
-          '''
-      bdy:
-        Body:
-          mot: 'STATIC'
-          lyr: 'GROUND'
-          res: 1
-          sen: true
-      chl:
-        - Obj:
-          nam: 'top'
-          pos: [0, '!+':['$half_game_height', 200], -10]
-          shp:
-            - Box:
-              hsz: ['!*':['$game_width', 2], 100, 1000]
-        - Obj:
-          nam: 'bottom'
-          pos: [0, '!-':[-100, '$half_game_height'], -10]
-          shp:
-            - Box:
-              hsz: ['!*':['$game_width', 2], 100, 1000]
-        - Obj:
-          nam: 'left'
-          pos: ['!-':[-200, '$half_game_width'], 0, -10]
-          shp:
-            - Box:
-              hsz: [100, '!*':['$game_height', 2], 1000]
-        - Obj:
-          nam: 'right'
-          pos: ['!+':['$half_game_width', 200], 0, -10]
-          shp:
-            - Box:
-              hsz: [100, '!*':['$game_height', 2], 1000]
 
     - Obj:
       nam: 'camera'
@@ -173,7 +41,3 @@ Scene:
       trt:
         - Camera:
           prj: 'ORTHOGONAL'
-      chl:
-        - '@objects/game_scene/ui.obj':
-          nam: 'ui'
-          pos: [0, 0, -200]

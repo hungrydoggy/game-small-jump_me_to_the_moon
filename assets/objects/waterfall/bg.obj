@@ -1,0 +1,87 @@
+Obj:
+  include_part:
+    '''{
+      #include <common/core/log.h>
+      #include <common/core/math.h>
+      #include <content/object.h>
+      #include <content/project.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+
+        extern Project g_project;
+
+      } // namespace fun_gate
+    '''
+  chl:
+    - Obj:
+      nam: 'rocks'
+      col: [0.75, 0.75, 0.75, 1]
+      vie:
+        Image:
+          tex: 'textures/water_fall/bg.png'
+          siz: [500, 0]
+          pvt: [0.5, 0.5]
+          mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'back_water'
+      pos: [0, 0, -1]
+      vie:
+        Image:
+          tex: 'textures/water_fall/water.png'
+          siz: [500, 0]
+          pvt: [0.5, 0.5]
+          mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'front_water'
+      pos: [0, 0, 0.1]
+      col: [0.75, 0.75, 0.75, 0.75]
+      acm:
+        ActionMap:
+          '%onInit':
+            Sequence:
+              rpt: -1
+              chl:
+                - Script:
+                  scr:
+                    '''{(Object* owner)
+                      float fall_speed = 500.f;
+                      float water_h = 895.f * 2.f;
+                      auto t = g_project.elapsed_time() * fall_speed / water_h;
+                      auto y = (t - math::floor(t)) * -water_h;
+
+                      auto pos = owner->position();
+                      pos.y = y;
+                      owner->position(pos);
+
+                      return 0.f;
+                    '''
+      chl:
+        - Obj:
+          nam: '0'
+          vie:
+            Image:
+              tex: 'textures/water_fall/water.png'
+              siz: [0, 895]
+              pvt: [0.5, 0.5]
+              mat: 'TRANSPARENT'
+        - Obj:
+          nam: '1'
+          pos: [0, 895, 0]
+          scl: [1, -1, 1]
+          vie:
+            Image:
+              tex: 'textures/water_fall/water.png'
+              siz: [0, 895]
+              pvt: [0.5, 0.5]
+              mat: 'TRANSPARENT'
+        - Obj:
+          nam: '2'
+          pos: [0, '!*':[895, 2], 0]
+          vie:
+            Image:
+              tex: 'textures/water_fall/water.png'
+              siz: [0, 895]
+              pvt: [0.5, 0.5]
+              mat: 'TRANSPARENT'
