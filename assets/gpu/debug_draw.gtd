@@ -1,0 +1,59 @@
+GpuTask:
+  nam: 'debug_draw'
+  include_part:
+    '''{
+      #include <common/engine_api.h>
+      #include <common/gpu_types.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+        extern EngineAPI g_engine_api;
+      }
+    '''
+
+  crt: DRAW
+  cnf:
+    GraphicsConfig:
+      tpl: LINE_LIST
+      vsh: 'shaders/physics/debug_line.vert'
+      fsh: 'shaders/physics/debug_line.frag'
+      dop:
+        DrawOption:
+          unu:
+            - CULL_FACE
+            - DEPTH_TEST
+          bln:
+            - BlendOption:
+              sfc: SRC_ALPHA
+              dfc: ONE_MINUS_SRC_ALPHA
+              eqa: ADD
+              saf: ONE
+              daf: ONE_MINUS_SRC_ALPHA
+              aeq: ADD
+          dpt:
+            DepthOption:
+              msk: false
+      vpr: [0, 0, '$screen_width', '$screen_height', 0, 1]
+      scs: [0, 0, '$screen_width', '$screen_height']
+      att:
+        - AttachmentRef:
+          nam: 'transparent_color'
+          lop: LOAD
+
+  sdb:
+    - '@./common/global_data.sdb'
+    
+    - ShaderDataBind:
+      nam: vertices
+      set: 0
+      bnd: 1
+      dtp: READONLY_STORAGE_BUFFER
+      stf:
+        - VERTEX_BIT
+      len: 1
+      byt: {'!*':[16, 65536, 2]}  # 16bytes * 65536 * 2
+      usg:
+        - COPY_DST
+        - STORAGE
+      prp: STATIC_STAGED

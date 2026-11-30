@@ -16,7 +16,6 @@ struct ObjectData {
     custom_float_0_: f32,
     custom_float_1_: f32,
     custom_float_2_: f32,
-    custom_float_3_: f32,
 }
 
 struct ObjectBuffer {
@@ -66,45 +65,44 @@ var sampler_3_: sampler;
 @group(1) @binding(5) 
 var texture_array: texture_2d_array<f32>;
 
-fn _computePrjPos_u0028_struct_u002d_ObjectData_u002d_mf44_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf2_u002d_vf2_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_f1_u002d_f1_u002d_f1_u002d_f11_u003b_mf44_u003b(obj_data: ObjectData, projview_mat: mat4x4<f32>) -> vec4<f32> {
-    let _e41 = i_position_1;
-    return ((projview_mat * obj_data.transform) * vec4<f32>(_e41.x, _e41.y, _e41.z, 1f));
+fn _computePrjPos_u0028_struct_u002d_ObjectData_u002d_mf44_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf2_u002d_vf2_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_f1_u002d_f1_u002d_f11_u003b_mf44_u003b(obj_data: ObjectData, projview_mat: mat4x4<f32>) -> vec4<f32> {
+    let _e40 = i_position_1;
+    return ((projview_mat * obj_data.transform) * vec4<f32>(_e40.x, _e40.y, _e40.z, 1f));
 }
 
 fn main_1() {
     var obj_idx: u32;
     var obj_data_1: ObjectData;
 
-    let _e39 = i_obj_idx_1;
-    obj_idx = _e39;
-    let _e40 = obj_idx;
-    let _e43 = obj_buff.data[_e40];
-    obj_data_1.transform = _e43.transform;
-    obj_data_1.tex_rect = _e43.tex_rect;
-    obj_data_1.color_scale = _e43.color_scale;
-    obj_data_1.custom_vec4_0_ = _e43.custom_vec4_0_;
-    obj_data_1.custom_vec4_1_ = _e43.custom_vec4_1_;
-    obj_data_1.custom_vec2_0_ = _e43.custom_vec2_0_;
-    obj_data_1.custom_vec2_1_ = _e43.custom_vec2_1_;
-    obj_data_1.index_count = _e43.index_count;
-    obj_data_1.first_index = _e43.first_index;
-    obj_data_1.vertex_count = _e43.vertex_count;
-    obj_data_1.first_vertex = _e43.first_vertex;
-    obj_data_1.dst_index_offset = _e43.dst_index_offset;
-    obj_data_1.dst_vertex_offset = _e43.dst_vertex_offset;
-    obj_data_1.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex = _e43.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex;
-    obj_data_1.custom_float_0_ = _e43.custom_float_0_;
-    obj_data_1.custom_float_1_ = _e43.custom_float_1_;
-    obj_data_1.custom_float_2_ = _e43.custom_float_2_;
-    obj_data_1.custom_float_3_ = _e43.custom_float_3_;
-    let _e80 = obj_data_1;
-    let _e82 = global_data.projview_mat;
-    let _e83 = _computePrjPos_u0028_struct_u002d_ObjectData_u002d_mf44_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf2_u002d_vf2_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_f1_u002d_f1_u002d_f1_u002d_f11_u003b_mf44_u003b(_e80, _e82);
-    unnamed.gl_Position = _e83;
-    let _e85 = i_st_1;
-    o_st = _e85;
-    let _e86 = obj_idx;
-    o_obj_idx = _e86;
+    let _e38 = i_obj_idx_1;
+    obj_idx = _e38;
+    let _e39 = obj_idx;
+    let _e42 = obj_buff.data[_e39];
+    obj_data_1.transform = _e42.transform;
+    obj_data_1.tex_rect = _e42.tex_rect;
+    obj_data_1.color_scale = _e42.color_scale;
+    obj_data_1.custom_vec4_0_ = _e42.custom_vec4_0_;
+    obj_data_1.custom_vec4_1_ = _e42.custom_vec4_1_;
+    obj_data_1.custom_vec2_0_ = _e42.custom_vec2_0_;
+    obj_data_1.custom_vec2_1_ = _e42.custom_vec2_1_;
+    obj_data_1.index_count = _e42.index_count;
+    obj_data_1.first_index = _e42.first_index;
+    obj_data_1.vertex_count = _e42.vertex_count;
+    obj_data_1.first_vertex = _e42.first_vertex;
+    obj_data_1.dst_index_offset = _e42.dst_index_offset;
+    obj_data_1.dst_vertex_offset = _e42.dst_vertex_offset;
+    obj_data_1.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex = _e42.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex;
+    obj_data_1.custom_float_0_ = _e42.custom_float_0_;
+    obj_data_1.custom_float_1_ = _e42.custom_float_1_;
+    obj_data_1.custom_float_2_ = _e42.custom_float_2_;
+    let _e77 = obj_data_1;
+    let _e79 = global_data.projview_mat;
+    let _e80 = _computePrjPos_u0028_struct_u002d_ObjectData_u002d_mf44_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf2_u002d_vf2_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_f1_u002d_f1_u002d_f11_u003b_mf44_u003b(_e77, _e79);
+    unnamed.gl_Position = _e80;
+    let _e82 = i_st_1;
+    o_st = _e82;
+    let _e83 = obj_idx;
+    o_obj_idx = _e83;
     return;
 }
 

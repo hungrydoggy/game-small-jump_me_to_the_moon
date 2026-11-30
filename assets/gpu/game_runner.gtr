@@ -60,32 +60,6 @@ GpuTaskRunner:
           uint8_t __padding[4];
           // total 192 bytes
 
-
-
-          // ALIGNED_FIELD( 4, uint32_t    ) index_count;
-          // ALIGNED_FIELD( 4, uint32_t    ) first_index;
-          // ALIGNED_FIELD( 4, uint32_t    ) vertex_count;
-          // ALIGNED_FIELD( 4, uint32_t    ) first_vertex;
-          // ALIGNED_FIELD( 4, uint32_t    ) dst_index_offset;
-          // ALIGNED_FIELD( 4, uint32_t    ) dst_vertex_offset;
-
-          // ALIGNED_FIELD( 4, uint32_t    ) bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex;
-
-          // ALIGNED_FIELD( 4, float       ) vat_u_unit;
-          // ALIGNED_FIELD( 4, float       ) old_vat_u_unit;
-          // ALIGNED_ARRAY( 1, uint8_t , 12) __pad__0;
-
-          // ALIGNED_ARRAY(16, float   ,  4) vat_offset_scl;
-          // ALIGNED_ARRAY(16, float   ,  4) old_vat_offset_scl;
-      
-          // ALIGNED_ARRAY(16, float   ,  4) tex_rect;
-
-          // ALIGNED_ARRAY( 8, float   ,  2) vat_uv;
-          // ALIGNED_ARRAY( 8, float   ,  2) old_vat_uv;
-
-          // ALIGNED_ARRAY(16, float   ,  4) color_scale;
-
-          // ALIGNED_ARRAY(16, float   , 16) transform;
         };
         #pragma pack(pop)
 
@@ -108,6 +82,7 @@ GpuTaskRunner:
 
         struct RunnerData {
           ecs::StackArray<GpuObjectInputData> obj_data;
+          uint32_t debug_line_vertex_count = 0;
         };
       }
 
@@ -119,6 +94,9 @@ GpuTaskRunner:
 
       static bool __GpuTaskItem_transparent_on_init (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
       static bool __GpuTaskItem_transparent_on_cmd_run (GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
+
+      static bool __GpuTaskItem_debug_draw_on_update (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
+      static bool __GpuTaskItem_debug_draw_on_cmd_run (GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
 
       static bool __GpuTaskItem_to_swapchain_on_init (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
     '''
@@ -192,6 +170,23 @@ GpuTaskRunner:
           on_cmd_run:
             '''{(GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
               return __GpuTaskItem_transparent_on_cmd_run(out_cmd_run_params, frame_idx, world, runner, task_idx);
+            '''
+    - GpuTaskItem:
+      nam: 'debug_draw'
+      tsk: '@./debug_draw.gtd'
+      mup:
+        GpuTaskMemoryUpdater:
+          on_init:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return true;
+            '''
+          on_update:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return __GpuTaskItem_debug_draw_on_update(desc_set_updater, frame_idx, world, runner, task_idx);
+            '''
+          on_cmd_run:
+            '''{(GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return __GpuTaskItem_debug_draw_on_cmd_run(out_cmd_run_params, frame_idx, world, runner, task_idx);
             '''
     - GpuTaskItem:
       nam: 'to_swapchain'
@@ -593,6 +588,55 @@ GpuTaskRunner:
       }
 
 
+      static bool __GpuTaskItem_debug_draw_on_update (
+          DescSetUpdaterHandle desc_set_updater,
+          uint8_t frame_idx,
+          EcsWorldHandle world,
+          GpuTaskRunnerHandle runner,
+          uint8_t task_idx
+      ) {
+      #ifndef NO_GRAPHICS
+        auto runner_data = (RunnerData*)g_engine_api.GpuTaskRunner_get_user_data(runner);
+        runner_data->debug_line_vertex_count = 0;
+
+        constexpr uint32_t kMaxDebugVertices = 65536 * 2;
+        uint32_t vertex_count = 0;
+        auto vertices = g_engine_api.Physics_getDebugLineVertices(&vertex_count);
+
+        if (vertices == nullptr || vertex_count == 0)
+          return true;
+
+        vertex_count = math::min(vertex_count, kMaxDebugVertices);
+        runner_data->debug_line_vertex_count = vertex_count;
+
+        auto memory = g_engine_api.GpuTaskRunner_get_memory(runner);
+        g_engine_api.GpuTaskMemory_fillShaderData(
+            memory,
+            frame_idx,
+            hashString64("vertices"),
+            vertex_count * 16, // sizeof(DebugLineVertex) == 16
+            (void*)vertices
+        );
+      #endif  // #ifndef NO_GRAPHICS
+        return true;
+      }
+
+
+      static bool __GpuTaskItem_debug_draw_on_cmd_run (
+          GpuCmdRunParams* out_cmd_run_params,
+          uint8_t frame_idx,
+          EcsWorldHandle world,
+          GpuTaskRunnerHandle runner,
+          uint8_t task_idx
+      ) {
+      #ifndef NO_GRAPHICS
+        auto runner_data = (RunnerData*)g_engine_api.GpuTaskRunner_get_user_data(runner);
+        out_cmd_run_params->draw = { runner_data->debug_line_vertex_count, 1, 0, 0 };
+      #endif  // #ifndef NO_GRAPHICS
+        return true;
+      }
+
+
       static bool __GpuTaskItem_to_swapchain_on_init (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx) {
         #ifndef NO_GRAPHICS
         auto memory = g_engine_api.GpuTaskRunner_get_memory(runner);
@@ -618,7 +662,7 @@ GpuTaskRunner:
         { // set opaque_color_texture
           auto h = g_engine_api.GpuTaskRunner_makeUpdateHandle(runner, frame_idx, task_idx, hashString64("opaque_color_texture"));
           auto prev_color_img =
-              g_engine_api.GpuTaskRunner_getFramebufferAttachmentImage(runner, frame_idx, task_idx - 2, 0);
+              g_engine_api.GpuTaskRunner_getFramebufferAttachmentImage(runner, frame_idx, task_idx - 3, 0);
           g_engine_api.DescSetUpdater_addSampledImageInfoWithGpuImage(desc_set_updater, h.desc_set, &prev_color_img, 1, h.sdba);
         }
 
@@ -626,7 +670,7 @@ GpuTaskRunner:
         { // set transparent_color_texture
           auto h = g_engine_api.GpuTaskRunner_makeUpdateHandle(runner, frame_idx, task_idx, hashString64("transparent_color_texture"));
           auto prev_color_img =
-              g_engine_api.GpuTaskRunner_getFramebufferAttachmentImage(runner, frame_idx, task_idx - 1, 0);
+              g_engine_api.GpuTaskRunner_getFramebufferAttachmentImage(runner, frame_idx, task_idx - 2, 0);
           g_engine_api.DescSetUpdater_addSampledImageInfoWithGpuImage(desc_set_updater, h.desc_set, &prev_color_img, 1, h.sdba);
         }
 

@@ -11,6 +11,10 @@
 #include <common/gpu_types.h>
 #include <common/ecs_handles.h>
 
+#ifndef NDEBUG
+    #include <common/render/physics_debug_draw_options.h>
+#endif  // #ifndef NDEBUG
+
 #include "./core/func_map.h"
 #include "./object.h"
 
@@ -126,6 +130,11 @@ private: // vars
     Camera* main_camera_;
 
     float accumulator_for_fixed_update_;
+
+#ifndef NDEBUG
+    bool physics_debug_draw_enabled_;
+    PhysicsDebugDrawOptions physics_debug_draw_options_;
+#endif  // #ifndef NDEBUG
 
     bool should_update_render_data_;
     bool is_on_physics_scope_;

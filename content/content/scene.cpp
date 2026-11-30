@@ -51,6 +51,16 @@ Scene::Scene ()
 ,should_update_render_data_(true)
 {
     scene_ = this;
+
+
+#ifndef NDEBUG
+    physics_debug_draw_enabled_ = true;
+    physics_debug_draw_options_.draw_shapes          = true;
+    physics_debug_draw_options_.draw_bounding_boxes  = false;
+    physics_debug_draw_options_.draw_velocity        = false;
+    physics_debug_draw_options_.draw_constraints     = true;
+    physics_debug_draw_options_.color_by_sleep_state = true; // true: SleepColor, false: MotionTypeColor
+#endif  // #ifndef NDEBUG
 }
 
 
@@ -1031,6 +1041,22 @@ void Scene::update (float delta_time, GpuPresentDataHandle present_data) {
 #ifndef NO_GRAPHICS
     if (gpu_task_runner_ == nullptr || present_data == nullptr)
         return;
+
+    ecs::ScopedMarker frame_alloc_scoped(g_engine_api.get_FrameAllocator());
+
+#ifndef NDEBUG
+    if (physics_world_ != nullptr && physics_debug_draw_enabled_) {
+        auto pos = glm::vec3(main_camera_->owner()->transform_matrix()[3]);
+        float float_pos[3] {pos.x, pos.y, pos.z};
+        g_engine_api.PhysicsWorld_collectDebugLines(
+                physics_world_,
+                physics_scale_,
+                g_engine_api.get_FrameAllocator(),
+                float_pos,
+                &physics_debug_draw_options_
+        );
+    }
+#endif  // #ifndef NDEBUG
 
     auto binder = g_engine_api.Gpu_createBinder(g_engine_api.get_FrameAllocator(), present_data);
     g_engine_api.GpuTaskRunner_run(gpu_task_runner_, binder);

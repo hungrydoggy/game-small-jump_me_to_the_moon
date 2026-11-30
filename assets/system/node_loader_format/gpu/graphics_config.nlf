@@ -83,7 +83,7 @@ ObjectFormat:
     - AttributeFormat:
       full_name: 'vert_def'
       short_name: 'vtd'
-      is_essential: true
+      is_essential: false
       formats:
         - ValueFormat:
           type: 'Object'
