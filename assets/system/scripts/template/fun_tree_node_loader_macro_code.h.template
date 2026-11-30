@@ -1,0 +1,78 @@
+#pragma once
+
+%$guard_head$%
+
+#include <fun_tree/_macro_loader.h>
+
+
+
+namespace fun_gate {
+
+
+using std::shared_ptr;
+
+
+class %$class_name$% : public fun_tree::MacroLoader {
+public: // inner types
+    using ContentHandle = fun_tree::ContentHandle;
+    using EmbodyFunc    = fun_tree::EmbodyFunc;
+    using FormatHandle  = fun_tree::node_loader_format::FormatHandle;
+    using Macro         = fun_tree::Macro;
+    using NodeHandle    = fun_tree::NodeHandle;
+    using LoaderContext = fun_tree::LoaderContext;
+
+
+public: // methods
+    std::string const& result_class () const override;
+
+    std::vector<std::string> const& names () const override;
+
+    std::vector<std::string> const& groups () const override;
+
+    uint32_t result_class_bytes () const override;
+
+    void callDefaultCtor (void* result) const override;
+
+    bool preEmbody (
+            FunTreeStackAllocator* stack_allocator,
+            NodeHandle const& node,
+            ContentHandle const& call_params,
+            EmbodyFunc embody_func
+    ) override;
+
+
+    ContentHandle execute (
+            NodeHandle const& node,
+            ContentHandle const& content,
+            Macro* macro
+    ) override;
+
+    ContentHandle execute (
+            NodeHandle const& node,
+            ContentHandle const& content,
+            int code_idx,
+            Macro* macro
+    );
+
+    FormatHandle const& getFormat () override;
+
+
+private: // methods
+    bool _preLoad (
+            LoaderContext& ctx,
+            NodeHandle const& node,
+            void* result
+    ) override;
+
+    bool _postLoad (
+            LoaderContext& ctx,
+            NodeHandle const& node,
+            void* result
+    ) override;
+};
+
+
+} // namespace fun_gate
+
+
+%$guard_tail$%

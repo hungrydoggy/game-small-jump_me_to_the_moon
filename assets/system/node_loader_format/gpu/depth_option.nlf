@@ -1,0 +1,41 @@
+ObjectFormat:
+  full_name: 'DepthOption'
+  include_part:
+    '''{
+      #include <common/op/draw_option.h>
+      #include <def/gpu/draw_option.h>
+    '''
+  result_class: 'DepthOption'
+  pre_node_load:
+    '''{(DepthOption* result)
+      DepthOptionOp::fillDefault(result, 1);
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'mask'
+      short_name: 'msk'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(DepthOption* result, ContentHandle content)
+              result->mask = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'function'
+      short_name: 'fun'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(DepthOption* result, ContentHandle content)
+              result->func = DepthOptionOp::getFuncTypeFromStr(content->asValue<string>());
+              if (result->func == DepthOptionFuncType::NONE) {
+                FT_LOG_ERROR("invalid DepthOptionFuncType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''

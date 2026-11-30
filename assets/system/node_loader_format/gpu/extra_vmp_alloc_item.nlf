@@ -1,0 +1,83 @@
+ObjectFormat:
+  full_name: 'ExtraVmpAllocItem'
+  include_part:
+    '''{
+      #include <common/op/gpu_buffer_usage.h>
+      #include <common/op/video_memory_pack_property.h>
+      #include <def/gpu/gpu_task_config_def.h>
+      #include <def/op/rel_string.h>
+    '''
+  result_class: 'ExtraVmpAllocItemDef'
+  pre_node_load:
+    '''{(ExtraVmpAllocItemDef* result)
+      result->used_by_read_only  = false;
+      result->used_by_read_write = false;
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'name'
+      short_name: 'nam'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ExtraVmpAllocItemDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(
+                  &result->name, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'usage'
+      short_name: 'usg'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(ExtraVmpAllocItemDef* result, ContentHandle content)
+                      auto usage = GpuBufferUsageOp::fromStr(content->asValue<string>());
+                      if (usage == GpuBufferUsage::NONE) {
+                        FT_LOG_ERROR("invalid GpuBufferUsage --- %s", content->asValue<string>().c_str());
+                        return false;
+                      }
+
+                      result->vmp_usage |= (GpuBufferUsageFlags)usage;
+                    '''
+    - AttributeFormat:
+      full_name: 'property'
+      short_name: 'prp'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ExtraVmpAllocItemDef* result, ContentHandle content)
+              result->vmp_property = VideoMemoryPackPropertyOp::fromStr(content->asValue<string>());
+              if (result->vmp_property == VideoMemoryPackProperty::NONE) {
+                FT_LOG_ERROR("invalid VideoMemoryPackProperty --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'bytes'
+      short_name: 'byt'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(ExtraVmpAllocItemDef* result, ContentHandle content)
+              result->bytes = content->asValue<size_t>();
+            '''

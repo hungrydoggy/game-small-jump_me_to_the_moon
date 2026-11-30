@@ -1,0 +1,28 @@
+%$guard_head$%
+
+#include "./%$path_head$%.h"
+
+#include <fun_tree/core/log.h>
+#include <fun_tree/core/param_buffer.h>
+#include <fun_tree/fun_tree_contents.h>
+#include <fun_tree/fun_tree_formats.h>
+#include <fun_tree/fun_tree.h>
+
+%$include_part$%
+
+
+%$neck_part$%
+
+
+namespace fun_gate {
+
+
+//using namespace fun_tree;
+//using namespace fun_tree::node_loader_format;
+
+using std::make_shared;
+
+struct Object;
+struct Scene;
+
+

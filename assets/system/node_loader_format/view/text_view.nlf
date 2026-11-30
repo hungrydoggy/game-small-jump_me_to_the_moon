@@ -1,0 +1,270 @@
+ObjectFormat:
+  full_name: 'TextView'
+  short_name: 'Text'
+  groups: ['ViewGroup']
+  include_part:
+    '''{
+      #include <common/op/u32_string_op.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <def/view/text_view_def.h>
+    '''
+  result_class: 'TextViewDef'
+  post_node_load:
+    '''{(TextViewDef* result, LoaderContext* ctx)
+
+      if (result->max_text_len <= 0)
+        result->max_text_len = ecs::U32StringOp::countUtf8Chars(result->text.ptr.get(), result->text.len);
+
+      if (result->header.view_header.material_hash == 0)
+        result->header.view_header.material_hash = hashString64("MTSDF_TRANSPARENT");
+
+      auto img_msh = "system/meshes/image_view_square.msh";
+      RelStringOp::set(
+          &result->header.view_header.mesh_path, (ecs::StackAllocator*)ctx->stack_allocator, img_msh, strlen(img_msh)
+      );
+
+      if (result->header.view_header.textures.len <= 0) {
+        RelArrayOp::createArray(
+            &result->header.view_header.textures,
+            (ecs::StackAllocator*)ctx->stack_allocator,
+            1
+        );
+        auto& tex_def = result->header.view_header.textures[0];
+        tex_def.texture_path.ptr.setOffset(result->font_path.ptr.get());
+        tex_def.texture_path.len = result->font_path.len;
+        tex_def.need_gamma_correction = false;
+      }
+
+      if (result->header.view_header.samplers.len <= 0) {
+        RelArrayOp::createArray(
+            &result->header.view_header.samplers,
+            (ecs::StackAllocator*)ctx->stack_allocator,
+            1
+        );
+        new (&result->header.view_header.samplers[0]) SamplerDef();
+      }
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'font_path'
+      short_name: 'fnt'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(TextViewDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+              RelStringOp::set(
+                  &result->font_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'text'
+      short_name: 'txt'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(TextViewDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+              RelStringOp::set(
+                  &result->text, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'font_size'
+      short_name: 'siz'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+              result->font_size = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'space_scale'
+      short_name: 'spc'
+      aliases: ['spc_scl']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+              result->space_scale = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'line_height_scale'
+      short_name: 'lin'
+      aliases: ['lin_scl']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+              result->line_height_scale = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'advance_scale'
+      short_name: 'adv'
+      aliases: ['adv_scl']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+              result->advance_scale = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'pivot'
+      short_name: 'pvt'
+      aliases: ['piv']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+                      result->pivot[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'max_text_len'
+      short_name: 'max'
+      aliases: ['max_len']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+              result->max_text_len = content->asValue<uint32_t>();
+            '''
+    - AttributeFormat:
+      full_name: 'sampler'
+      short_name: 'sam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(TextViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content, uint32_t idx)
+              if (result->header.view_header.samplers.len <= 0) {
+                RelArrayOp::createArray(
+                    &result->header.view_header.samplers,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    1
+                );
+              }
+              return ctx->loadSubNode(&result->header.view_header.samplers[0], node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'material'
+      short_name: 'mat'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(TextViewDef* result, ContentHandle content)
+              result->header.view_header.material_hash = hashString64(content->asValue<string>().c_str());
+            '''
+    - AttributeFormat:
+      full_name: 'outline_width'
+      short_name: 'olw'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+              result->header.outline_width = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'outline_color'
+      short_name: 'olc'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 4
+          max_count: 4
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+                      result->header.outline_color[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'shadow_spread'
+      short_name: 'shs'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+              result->header.shadow_spread = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'shadow_color'
+      short_name: 'shc'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 4
+          max_count: 4
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+                      result->header.shadow_color[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'shadow_color'
+      short_name: 'sho'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(TextViewDef* result, ContentHandle content, uint32_t idx)
+                      result->header.shadow_offset[idx] = content->asValue<float>();
+                    '''

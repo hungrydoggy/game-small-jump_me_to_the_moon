@@ -1,0 +1,55 @@
+#pragma once
+
+%$guard_head$%
+
+#include <fun_tree/_node_loader.h>
+
+
+
+namespace fun_gate {
+
+
+using std::shared_ptr;
+
+
+class %$class_name$% : public fun_tree::NodeLoader {
+public: // inner types
+    using ContentHandle = fun_tree::ContentHandle;
+    using FormatHandle  = fun_tree::node_loader_format::FormatHandle;
+    using NodeHandle    = fun_tree::NodeHandle;
+    using LoaderContext = fun_tree::LoaderContext;
+
+
+public: // methods
+    std::string const& result_class () const override;
+
+    std::vector<std::string> const& names () const override;
+
+    std::vector<std::string> const& groups () const override;
+
+    uint32_t result_class_bytes () const override;
+
+    void callDefaultCtor (void* result) const override;
+
+    FormatHandle const&  getFormat () override;
+
+
+private: // methods
+    bool _preLoad (
+            LoaderContext& ctx,
+            NodeHandle const& node,
+            void* result
+    ) override;
+
+    bool _postLoad (
+            LoaderContext& ctx,
+            NodeHandle const& node,
+            void* result
+    ) override;
+};
+
+
+} // namespace fun_gate
+
+
+%$guard_tail$%

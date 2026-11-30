@@ -1,0 +1,333 @@
+ObjectFormat:
+  full_name: 'PhysicsBody'
+  short_name: 'Body'
+  include_part:
+    '''{
+      #include <common/op/physics_allowed_dofs.h>
+      #include <common/op/physics_body_user_option.h>
+      #include <common/op/physics_motion_quality_type.h>
+      #include <common/op/physics_motion_type.h>
+      #include <def/op/rel_string.h>
+      #include <def/physics/body_def.h>
+    '''
+  result_class: 'PhysicsBodyDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'motion_type'
+      short_name: 'mot'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(PhysicsBodyDef* result, ContentHandle content)
+              result->motion_type = PhysicsMotionTypeOp::fromStr(content->asValue<string>());
+              if (result->motion_type == PhysicsMotionType::NONE) {
+                FT_LOG_ERROR("invalid PhysicsMotionType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'layer_name'
+      short_name: 'lyr'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(
+                  &result->layer_name, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'allowed_dofs'
+      short_name: 'dof'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(PhysicsBodyDef* result, ContentHandle content)
+                      auto allowed_dofs = PhysicsAllowedDOFsOp::fromStr(content->asValue<string>());
+                      if (allowed_dofs == PhysicsAllowedDOFs::NONE) {
+                        FT_LOG_ERROR("invalid PhysicsAllowedDOFs --- %s", content->asValue<string>().c_str());
+                        return false;
+                      }
+
+                      result->allowed_dofs |= (PhysicsAllowedDOFsFlags)allowed_dofs;
+                    '''
+    - AttributeFormat:
+      full_name: 'is_sensor'
+      short_name: 'sen'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->is_sensor = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'activate_on_register'
+      short_name: 'atv'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->activate_on_register = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'friction'
+      short_name: 'fri'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->friction = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'restitution'
+      short_name: 'res'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->restitution = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'linear_damping'
+      short_name: 'lid'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->linear_damping = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'angular_damping'
+      short_name: 'and'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->angular_damping = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'max_linear_velocity'
+      short_name: 'mlv'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->max_linear_velocity = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'max_angular_velocity'
+      short_name: 'mav'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->max_angular_velocity = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'gravity_factor'
+      short_name: 'grf'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->gravity_factor = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'mass'
+      short_name: 'mas'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->mass = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'center_of_mass'
+      short_name: 'com'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 3
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(PhysicsBodyDef* result, ContentHandle content, uint32_t idx)
+                      result->center_of_mass[idx] = content->asValue<float>();
+                    '''
+
+    - AttributeFormat:
+      full_name: 'options'
+      short_name: 'opt'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(PhysicsBodyDef* result, ContentHandle content)
+                      auto opt = PhysicsBodyUserOptionOp::fromStr(content->asValue<string>());
+                      if (opt == PhysicsBodyUserOption::NONE) {
+                        FT_LOG_ERROR("invalid PhysicsBodyUserOption --- %s", content->asValue<string>().c_str());
+                        return false;
+                      }
+
+                      result->options |= (PhysicsBodyUserOptionFlags)opt;
+                    '''
+
+    - AttributeFormat:
+      full_name: 'motion_quality'
+      short_name: 'moq'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(PhysicsBodyDef* result, ContentHandle content)
+              result->motion_quality = PhysicsMotionQualityTypeOp::fromStr(content->asValue<string>());
+              if (result->motion_quality == PhysicsMotionQualityType::NONE) {
+                FT_LOG_ERROR("invalid PhysicsMotionQualityType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'allow_dynamic_kinematic'
+      short_name: 'adk'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->allow_dynamic_kinematic = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'use_manifold_reduction'
+      short_name: 'umr'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->use_manifold_reduction = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'apply_gyroscopic_force'
+      short_name: 'gyf'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->apply_gyroscopic_force = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'enhanced_internal_edge_removal'
+      short_name: 'ier'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->enhanced_internal_edge_removal = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'allow_sleeping'
+      short_name: 'slp'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->allow_sleeping = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'num_velocity_steps_override'
+      short_name: 'vst'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->num_velocity_steps_override = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'num_position_steps_override'
+      short_name: 'pst'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(PhysicsBodyDef* result, FormatContext* ctx, ContentHandle content)
+              result->num_position_steps_override = content->asValue<bool>();
+            '''

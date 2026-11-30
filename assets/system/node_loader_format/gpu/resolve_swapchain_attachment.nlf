@@ -1,0 +1,17 @@
+'@./swapchain_attachment.nlf':
+  full_name: 'ResolveSwapchainAttachment'
+  pre_node_load:
+    '''{(AttachmentDef* result)
+
+      result->type = GpuAttachmentType::RESOLVE_SWAPCHAIN;
+
+      result->width                  = 0;
+      result->height                 = 0;
+      result->format                 = GpuTextureFormat::RGBA8_UNORM;
+      result->samples                = GpuSampleCountBit::_1_BIT;
+      result->load_op                = GpuLoadOp::CLEAR;
+      result->store_op               = GpuStoreOp::STORE;
+      result->stencil_load_op        = GpuLoadOp::NONE;
+      result->stencil_store_op       = GpuStoreOp::NONE;
+      result->additional_usage_flags = 0;
+    '''

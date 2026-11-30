@@ -1,0 +1,112 @@
+ObjectFormat:
+  full_name: 'Camera'
+  groups: ['TraitGroup']
+  include_part:
+    '''{
+      #include <inttypes.h>
+
+      #include <common/op/projection_type.h>
+      #include <def/trait/camera_def.h>
+    '''
+  result_class: 'CameraDef'
+  post_node_load:
+    '''{(CameraDef* result)
+      switch (result->projection_type) {
+        case ProjectionType::ORTHOGONAL:
+          break;
+        case ProjectionType::PERSPECTIVE:
+          if (result->aspect_ratio == 0.f || result->fov == 0.f) {
+            LOG_ERROR("ProjectionType::PERSPECTIVE needs valid 'aspect_ratio' and 'field_of_view' attributes");
+            return false;
+          }
+          break;
+        default:
+          LOG_ERROR("unhandled ProjectionType --- %u", result->projection_type);
+          return false;
+      }
+
+      return true;
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'projection'
+      short_name: 'prj'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(CameraDef* result, ContentHandle content)
+              result->projection_type = ProjectionTypeOp::fromStr(content->asValue<string>());
+              if (result->projection_type == ProjectionType::NONE) {
+                FT_LOG_ERROR("invalid ProjectionType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'screen_rect'
+      short_name: 'scr'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 4
+          max_count: 4
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(CameraDef* result, ContentHandle content, uint32_t idx)
+                      result->screen_rect[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'aspect_ratio'
+      short_name: 'asp'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(CameraDef* result, ContentHandle content, uint32_t idx)
+              result->aspect_ratio = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'field_of_view'
+      short_name: 'fov'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(CameraDef* result, ContentHandle content, uint32_t idx)
+              result->fov = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'near_distance'
+      short_name: 'nea'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(CameraDef* result, ContentHandle content, uint32_t idx)
+              result->near_distance = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'far_distance'
+      short_name: 'far'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(CameraDef* result, ContentHandle content, uint32_t idx)
+              result->far_distance = content->asValue<float>();
+            '''

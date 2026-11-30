@@ -1,0 +1,26 @@
+MacroFormat:
+  full_name: 'Sequence.size'
+  short_name: 'seq.size'
+  formats:
+    - SequenceFormat:
+      min_count:  0
+      max_count: -1
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+      elements:
+        - ElementFormat:
+          formats:
+            - ValueFormat:
+              type: 'any'
+              on_load: '{true'
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto seq = mac_params.get(0).cast<Sequence>();
+
+      return FunTree::allocate<Value>(seq->size(), content);
+    '''

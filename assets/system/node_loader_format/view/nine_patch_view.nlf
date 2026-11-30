@@ -1,0 +1,395 @@
+ObjectFormat:
+  full_name: 'NinePatchView'
+  short_name: 'NinePatch'
+  groups: ['ViewGroup']
+  include_part:
+    '''{
+      #include <common/op/stretch_option.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <def/view/nine_patch_view_def.h>
+    '''
+  result_class: 'NinePatchViewDef'
+  post_node_load:
+    '''{(NinePatchViewDef* result, LoaderContext* ctx)
+
+      auto img_msh = "system/meshes/image_view_square.msh";
+      RelStringOp::set(
+          &result->header.mesh_path, (ecs::StackAllocator*)ctx->stack_allocator, img_msh, strlen(img_msh)
+      );
+
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'texture'
+      short_name: 'tex'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+
+              if (result->header.textures.len <= 0) {
+                RelArrayOp::createArray(
+                    &result->header.textures,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    1
+                );
+              }
+              RelStringOp::set(
+                  &result->header.textures[0].texture_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Texture'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              if (result->header.textures.len <= 0) {
+                RelArrayOp::createArray(
+                    &result->header.textures,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    1
+                );
+              }
+              return ctx->loadSubNode(&result->header.textures[0], node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'base_size'
+      short_name: 'bsz'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(NinePatchViewDef* result, ContentHandle content, uint32_t idx)
+                      result->base_size[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'size'
+      short_name: 'siz'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(NinePatchViewDef* result, ContentHandle content, uint32_t idx)
+                      result->size[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'max_size'
+      short_name: 'msz'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(NinePatchViewDef* result, ContentHandle content, uint32_t idx)
+                      result->max_size[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'center_region'
+      short_name: 'reg'
+      aliases: ['crg']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 4
+          max_count: 4
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(NinePatchViewDef* result, ContentHandle content, uint32_t idx)
+                      result->center_region[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'pivot'
+      short_name: 'pvt'
+      aliases: ['piv']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(NinePatchViewDef* result, ContentHandle content, uint32_t idx)
+                      result->pivot[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'left_stretch_option'
+      short_name: 'lst'
+      aliases: ['l_stretch_option', 'lso']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(NinePatchViewDef* result, ContentHandle content)
+              result->l_stretch_option = StretchOptionOp::fromStr(content->asValue<string>());
+              if (result->l_stretch_option == StretchOption::NONE) {
+                FT_LOG_ERROR("invalid StretchOption --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'right_stretch_option'
+      short_name: 'rst'
+      aliases: ['r_stretch_option', 'rso']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(NinePatchViewDef* result, ContentHandle content)
+              result->r_stretch_option = StretchOptionOp::fromStr(content->asValue<string>());
+              if (result->r_stretch_option == StretchOption::NONE) {
+                FT_LOG_ERROR("invalid StretchOption --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'top_stretch_option'
+      short_name: 'tst'
+      aliases: ['t_stretch_option', 'tso']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(NinePatchViewDef* result, ContentHandle content)
+              result->t_stretch_option = StretchOptionOp::fromStr(content->asValue<string>());
+              if (result->t_stretch_option == StretchOption::NONE) {
+                FT_LOG_ERROR("invalid StretchOption --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'bottom_stretch_option'
+      short_name: 'bst'
+      aliases: ['b_stretch_option', 'bso']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(NinePatchViewDef* result, ContentHandle content, uint32_t idx)
+              result->b_stretch_option = StretchOptionOp::fromStr(content->asValue<string>());
+              if (result->b_stretch_option == StretchOption::NONE) {
+                FT_LOG_ERROR("invalid StretchOption --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'center_stretch_options'
+      short_name: 'cst'
+      aliases: ['c_stretch_options', 'cso']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(NinePatchViewDef* result, ContentHandle content, uint32_t idx)
+                      result->c_stretch_options[idx] = StretchOptionOp::fromStr(content->asValue<string>());
+                      if (result->c_stretch_options[idx] == StretchOption::NONE) {
+                        FT_LOG_ERROR("invalid StretchOption --- %s", content->asValue<string>().c_str());
+                        return false;
+                      }
+                    '''
+    - AttributeFormat:
+      full_name: 'default_sampler'
+      short_name: 'sam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+            
+              auto load_ok = ctx->loadSubNode(&result->l_sampler, node, content);
+              if (load_ok == false)
+                return false;
+
+              result->r_sampler  = result->l_sampler;
+              result->t_sampler  = result->l_sampler;
+              result->b_sampler  = result->l_sampler;
+              result->lt_sampler = result->l_sampler;
+              result->rt_sampler = result->l_sampler;
+              result->lb_sampler = result->l_sampler;
+              result->rb_sampler = result->l_sampler;
+              result->c_sampler  = result->l_sampler;
+            '''
+    - AttributeFormat:
+      full_name: 'left_sampler'
+      short_name: 'lsm'
+      dependencies: ['default_sampler']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->l_sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'right_sampler'
+      short_name: 'rsm'
+      dependencies: ['default_sampler']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->r_sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'top_sampler'
+      short_name: 'tsm'
+      dependencies: ['default_sampler']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->t_sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'bottom_sampler'
+      short_name: 'bsm'
+      dependencies: ['default_sampler']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->b_sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'left_top_sampler'
+      short_name: 'lts'
+      dependencies: ['default_sampler']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->lt_sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'right_top_sampler'
+      short_name: 'rts'
+      dependencies: ['default_sampler']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->rt_sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'left_bottom_sampler'
+      short_name: 'lbs'
+      dependencies: ['default_sampler']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->lb_sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'right_bottom_sampler'
+      short_name: 'rbs'
+      dependencies: ['default_sampler']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->rb_sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'center_sampler'
+      short_name: 'csm'
+      dependencies: ['default_sampler']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(NinePatchViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->c_sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'material'
+      short_name: 'mat'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(NinePatchViewDef* result, ContentHandle content)
+              result->header.material_hash = hashString64(content->asValue<string>().c_str());
+            '''

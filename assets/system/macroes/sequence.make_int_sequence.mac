@@ -1,0 +1,71 @@
+MacroFormat:
+  full_name: 'Sequence.makeIntSequence'
+  short_name: 'seq.makeIntSeq'
+  aliases: ['seq.intSeq']
+  include_part: '''{#include <common/core/k.h>'''
+  formats:
+    - MapFormat:
+      attributes:
+        - AttributeFormat:
+          full_name: 'start'
+          short_name: 'sta'
+          is_essential: false
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+        - AttributeFormat:
+          full_name: 'end'
+          short_name: 'end'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(1, content);
+                '''
+        - AttributeFormat:
+          full_name: 'increment'
+          short_name: 'inc'
+          is_essential: false
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(2, content);
+                '''
+    - ValueFormat:
+      type: 'Value'
+      sub_type: 'number'
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(1, content);
+        '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto sta = KV((int)0, mac_params.get(0), template asValue<int>());
+      auto end = mac_params.get(1)->asValue<int>();
+      auto inc = KV((sta<=end)? (int)1 : (int)-1, mac_params.get(2), template asValue<int>());
+
+      auto result = FunTree::allocate<Sequence>(content);
+      if (sta < end) {
+        for (int v=sta; v<end; v+=inc)
+          result->add(FunTree::allocate<Value>(v, content));
+      }else {
+        for (int v=sta; v>end; v+=inc)
+          result->add(FunTree::allocate<Value>(v, content));
+      }
+
+      return result;
+    '''

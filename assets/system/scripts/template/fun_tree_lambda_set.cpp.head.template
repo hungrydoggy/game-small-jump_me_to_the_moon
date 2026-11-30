@@ -1,0 +1,23 @@
+%$guard_head$%
+
+#include "./%$path_head$%.h"
+
+#include <common/core/math.h>
+#include <fun_tree/core/lambda_util.h>
+#include <fun_tree/core/log.h>
+#include <fun_tree/fun_tree_contents.h>
+#include <fun_tree/fun_tree_formats.h>
+#include <fun_tree/fun_tree.h>
+#include <fun_tree/node.h>
+
+
+
+namespace fun_gate {
+
+
+using namespace fun_tree;
+using namespace fun_tree::node_loader_format;
+
+using std::make_shared;
+
+

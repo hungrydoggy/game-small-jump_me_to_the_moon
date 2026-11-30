@@ -1,0 +1,23 @@
+ObjectFormat:
+  full_name: 'Wait'
+  groups: ['ActionGroup']
+  include_part:
+    '''{
+      #include <inttypes.h>
+
+      #include <def/action/wait_def.h>
+    '''
+  result_class: 'WaitActionDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'duration'
+      short_name: 'dur'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(WaitActionDef* result, FormatContext* ctx, ContentHandle content)
+              result->duration = content->asValue<float>();
+            '''

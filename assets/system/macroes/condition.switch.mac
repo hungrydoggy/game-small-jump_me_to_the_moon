@@ -1,0 +1,106 @@
+MacroFormat:
+  full_name: 'Condition.switch'
+  short_name: 'switch'
+  include_part:
+    '''{
+      #include <common/core/util.h>
+    '''
+  formats:
+    - MapFormat:
+      attributes:
+        - AttributeFormat:
+          full_name: 'switch'
+          short_name: 'swt'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'bool'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'string'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+        - AttributeFormat:
+          full_name: 'case_map'
+          short_name: 'cas'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Map'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(1, content);
+                '''
+        - AttributeFormat:
+          full_name: 'default'
+          short_name: 'def'
+          is_essential: false
+          formats:
+            - ValueFormat:
+              type: 'any'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(2, content);
+                '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto swt      = mac_params.get(0)->asVar();
+      auto case_map = mac_params.get(1)->cast<Map>();
+
+
+      if (swt.getTypeId() == var::getTypeId<bool>()) {
+        // case: bool
+        auto swt_value = swt.as<bool>();
+        for (auto& case_key : case_map->keys()) {
+          if (Util::isBoolString(case_key) == false)
+            continue;
+
+          if (Util::stringToBool(case_key) == swt_value)
+            return case_map->get(hashString64(case_key.c_str()));
+        }
+
+      }else if (swt.isNumeric()) {
+        // case: numeric
+        auto swt_value = swt.as<double>();
+        for (auto& case_key : case_map->keys()) {
+          if (Util::isDoubleString(case_key) == false)
+            continue;
+
+          if (Util::stringToDouble(case_key) == swt_value)
+            return case_map->get(hashString64(case_key.c_str()));
+        }
+
+      }else if (swt.isString()) {
+        // case: string
+        auto swt_value = swt.as<string>();
+        for (auto& case_key : case_map->keys()) {
+          if (case_key == swt_value)
+            return case_map->get(hashString64(case_key.c_str()));
+        }
+
+      }else {
+        FT_CNT_LOG_ERROR(content, "unhandled swt type --- %u", swt.getTypeId());
+        return nullptr;
+      }
+
+
+      // default
+      return mac_params.get(2);
+    '''

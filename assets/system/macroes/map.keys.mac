@@ -1,0 +1,22 @@
+MacroFormat:
+  full_name: 'Map.keys'
+  short_name: 'map.keys'
+  formats:
+    - ValueFormat:
+      type: 'Map'
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+      auto map = mac_params.get(0).cast<Map>();
+
+      auto seq = FunTree::allocate<Sequence>(content);
+      for (auto& k : map->keys())
+        seq->add(FunTree::allocate<Value>(k, content));
+
+      return seq;
+    '''

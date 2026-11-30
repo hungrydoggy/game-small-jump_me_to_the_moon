@@ -1,0 +1,59 @@
+MacroFormat:
+  full_name: 'Sequence.indexOf'
+  short_name: 'seq.idx'
+  formats:
+    - MapFormat:
+      attributes:
+        - AttributeFormat:
+          full_name: 'sequence'
+          short_name: 'seq'
+          is_essential: true
+          formats:
+            - SequenceFormat:
+              min_count:  0
+              max_count: -1
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(1, content);
+                '''
+              elements:
+                - ElementFormat:
+                  formats:
+                    - ValueFormat:
+                      type: 'any'
+                      on_load: '{true'
+        - AttributeFormat:
+          full_name: 'value'
+          short_name: 'val'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'string'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto val = mac_params.get(0)->asVar();
+      auto seq = mac_params.get(1).cast<Sequence>();
+
+
+      for (int si=1; si<seq->size(); ++si) {
+        if (seq->get(si)->asVar() == val)
+          return FunTree::allocate<Value>(si, content);
+      }
+
+      return FunTree::allocate<Value>(-1, content);
+    '''

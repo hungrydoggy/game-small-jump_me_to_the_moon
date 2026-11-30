@@ -1,0 +1,241 @@
+Obj:
+  include_part:
+    '''{
+      #include <sstream>
+      #include <string>
+
+      #include <content/view/text_view_data.h>
+      #include <content/object.h>
+      #include <content/project.h>
+      #include <content/scene.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+        extern Project g_project;
+      }
+    '''
+  fnc:
+    '~refresh':
+      '''{(Object* self)
+        auto scene = self->scene();
+        auto& scene_data_map = scene->data_map();
+
+        {  // stage_txt
+          std::stringstream ss;
+          ss << "STAGE " << scene_data_map.get("stage_no", 0);
+          auto stage_txt_str = ss.str();
+
+          auto stage_txt_obj = self->findByPath("./top_ui/stage_txt");
+          auto stage_txt_tvd = (TextViewData*)stage_txt_obj->view_data();
+          stage_txt_tvd->setText(stage_txt_str.data(), stage_txt_str.length());
+        }
+
+        {  // rescued_txt
+          std::stringstream ss;
+          ss << scene_data_map.get("rescued_count", 0) << " / " << scene_data_map.get("cage_count", 0);
+          auto rescued_txt_str = ss.str();
+
+          auto rescued_txt_obj = self->findByPath("./top_ui/rescued_txt");
+          auto rescued_txt_tvd = (TextViewData*)rescued_txt_obj->view_data();
+          rescued_txt_tvd->setText(rescued_txt_str.data(), rescued_txt_str.length());
+        }
+
+        {  // ball_count
+          auto max_ball_count = scene_data_map.get("max_ball_count", 0);
+          auto ball_count = scene_data_map.get("ball_count", 0);
+          auto ball_count_obj = self->findByPath("./ball_count");
+          int bi=0;
+          for (auto chl=ball_count_obj->getFirstChild(); chl; chl=chl->getNextSibling(), ++bi)
+            chl->is_active_self(((max_ball_count - 1) - bi) < ball_count);
+        }
+      '''
+    '~showBg':
+      '''{(Object* self)
+        auto ui_back_obj = self->findByPath("./ui_back");
+        ui_back_obj->is_active_self(true);
+        ui_back_obj->activateAction("show");
+      '''
+    '~hideBg':
+      '''{(Object* self)
+        self->findByPath("./ui_back")->activateAction("hide");
+      '''
+    '~showBallOutAction':
+      '''{(Object* self, float x)
+        // find inactive ball_out
+        auto ball_out_obj = self->findByPath("./ball_out");
+        Object* ball_out = nullptr;
+        for (auto b=ball_out_obj->getFirstChild(); b; b=b->getNextSibling()) {
+          if (b->is_active() == false) {
+            ball_out = b;
+            break;
+          }
+        }
+        if (ball_out == nullptr)
+          return;
+
+
+        // show action
+        ball_out->position(x, g_project.game_height() * -0.5f - 100.f, 0.f);
+        ball_out->is_active_self(true);
+        ball_out->activateAction("showBallOut");
+      '''
+    '~showGameOverPopup':
+      '''{(Object* self)
+        self->sendMessage("./result_popup", "~refreshAsGameOver");
+        self->sendMessage("./result_popup", "~show");
+      '''
+  chl:
+    - Obj:
+      atv: false
+      nam: 'ui_back'
+      pos: [0, 0, -1]
+      col: [0, 0, 0, 0]
+      vie:
+        Image:
+          tex: '%white'
+          siz: ['$game_width', '$game_height']
+          pvt: [0.5, 0.5]
+          mat: 'TRANSPARENT'
+      acm:
+        ActionMap:
+          'show':
+            '@actions/show.act':
+              ref:
+                'dst_alpha': 0.9
+          'hide': '@actions/hide.act'
+    - Obj:
+      atv: false
+      nam: 'stage_start_splash'
+      vie:
+        Image:
+          tex: 'textures/stage_start_splash.png'
+          siz: [300, 0]
+          pvt: [0.5, 0.5]
+          mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'top_ui'
+      pos: [0, '!+':['$half_game_height', -18], 0]
+      vie:
+        Image:
+          tex: 'textures/top_ui.bg.png'
+          siz: [0, 55]
+          pvt: [0.4888, 0.4211]
+          mat: 'TRANSPARENT'
+      chl:
+        - Obj:
+          nam: 'stage_txt'
+          ref:
+            'outline_color': {'!col.cod':'3a1c0c'}
+          pos: [-88, 2, 1]
+          vie:
+            Text:
+              fnt: 'fonts/noto_sans.m.fnt.mtsdf.bin'
+              txt: 'STAGE 1'
+              siz: 14
+              pvt: [0.5, 0.5]
+              olw: 2
+              olc: '$outline_color'
+              shs: 3
+              shc: '$outline_color'
+              sho: [0.5, -0.5]
+        - Obj:
+          nam: 'rescued_txt'
+          ref:
+            'outline_color': {'!col.cod':'401a00'}
+          pos: [-7, 2.5, 1]
+          col: {'!col.cod':'f2d766'}
+          vie:
+            Text:
+              fnt: 'fonts/noto_sans.m.fnt.mtsdf.bin'
+              txt: '0 / 5'
+              siz: 17
+              pvt: [0.5, 0.5]
+              spc: 0.15
+              olw: 3
+              olc: '$outline_color'
+              shs: 4
+              shc: '$outline_color'
+              sho: [0.5, -0.5]
+    - Obj:
+      nam: 'ball_count'
+      pos: [0, 0, 1]
+      ref:
+        'img_w': 30
+        'advance': 33
+      chl:
+        '!seq.map':
+          src: {'!seq.intSeq':{end:'$max_ball_count'}}
+          nod:
+            Obj:
+              nam: {'!toStr':'$i'}
+              pos:
+                - '!+':['!-':'$half_game_width', '!*':['$advance', '$i'], '!*':['$img_w', 0.5], 5]
+                - '!+':['$half_game_height', '!*':['$img_w', -0.5], -5]
+                - 0
+              vie:
+                Image:
+                  tex: {'!+':['textures/hedgehog/normal.', '!toStr':{'!%':['$i', 4]}, '.png']}
+                  siz: ['$img_w', 0]
+                  pvt: [0.5, 0.5]
+                  mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'ball_out'
+      pos: [0, 0, 2]
+      ref:
+        'img_w': 45
+      chl:
+        '!seq.map':
+          src: {'!seq.intSeq':{end:'$max_ball_count'}}
+          nod:
+            Obj:
+              atv: false
+              nam: {'!toStr':'$i'}
+              acm:
+                ActionMap:
+                  'showBallOut': '@actions/hedgehog/show_ball_out.act'
+              chl:
+                - Obj:
+                  atv: false
+                  nam: '0'
+                  vie:
+                    Image:
+                      tex: 'textures/hedgehog/out.0.png'
+                      siz: ['$img_w', 0]
+                      pvt: [0.5, 0.5]
+                      mat: 'TRANSPARENT'
+                - Obj:
+                  atv: false
+                  nam: '1'
+                  vie:
+                    Image:
+                      tex: 'textures/hedgehog/out.1.png'
+                      siz: ['$img_w', 0]
+                      pvt: [0.5, 0.5]
+                      mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'setting_btn'
+      pos: ['!+':['$half_game_width', -20], '!+':['$half_game_height', -20], 0]
+      fnc:
+        '%onPointerPressed':
+          '''{(Object* self, PointerEvent* event)
+            LOG("pressed setting btn");
+          '''
+      vie:
+        Image:
+          tex: 'textures/setting_btn.png'
+          siz: [30, 0]
+          pvt: [0.5086, 0.4205]
+          mat: 'TRANSPARENT'
+      bdy:
+        Body:
+          mot: 'STATIC'
+          lyr: 'UI'
+      shp:
+        - Box:
+          hsz: [15, 15, 1]
+
+    - '@./result_popup.obj':
+      atv: false
+      nam: 'result_popup'
+      col: [1, 1, 1, 0]

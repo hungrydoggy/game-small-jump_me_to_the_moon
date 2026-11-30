@@ -1,0 +1,24 @@
+MacroFormat:
+  full_name: 'Math.exp'
+  short_name: 'math.exp'
+  aliases: ['exp']
+  include_part: '{#include <common/core/math.h>'
+  formats:
+    - ValueFormat:
+      type: 'Value'
+      sub_type: 'number'
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto v = mac_params.get(0)->asValue<float>();
+
+      return FunTree::allocate<Value>(math::exp(v), content);
+    '''
+
+

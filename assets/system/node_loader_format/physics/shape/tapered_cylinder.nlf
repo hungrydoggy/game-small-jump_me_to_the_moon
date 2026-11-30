@@ -1,0 +1,47 @@
+'@./shape_header.nlf':
+  full_name: 'PhysicsTaperedCylinderShape'
+  short_name: 'TaperedCylinderShape'
+  aliases: ['TaperedCylinder']
+  groups: ['PhysicsShapeGroup']
+  include_part:
+    '''{
+      #include <def/physics/shape/tapered_cylinder_def.h>
+    '''
+  result_class: 'PhysicsTaperedCylinderShapeDef'
+  attributes+:
+    - AttributeFormat:
+      full_name: 'half_height'
+      short_name: 'hhi'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsTaperedCylinderShapeDef* result, FormatContext* ctx, ContentHandle content)
+              result->half_height = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'top_radius'
+      short_name: 'trd'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsTaperedCylinderShapeDef* result, FormatContext* ctx, ContentHandle content)
+              result->top_radius = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'bottom_radius'
+      short_name: 'brd'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsTaperedCylinderShapeDef* result, FormatContext* ctx, ContentHandle content)
+              result->bottom_radius = content->asValue<float>();
+            '''

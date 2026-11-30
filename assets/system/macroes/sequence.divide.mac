@@ -1,0 +1,54 @@
+MacroFormat:
+  full_name: 'Sequence.divide'
+  short_name: 'seq.divide'
+  aliases: ['seq./', 'seq/']
+  formats:
+    - SequenceFormat:
+      min_count:  1
+      max_count: -1
+      elements:
+        - ElementFormat:
+          formats:
+            - SequenceFormat:
+              min_count:  1
+              max_count: -1
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.add(content);
+                '''
+              elements:
+                - ElementFormat:
+                  formats:
+                    - ValueFormat:
+                      type: 'Value'
+                      sub_type: 'number'
+                      on_load:
+                        '{true'
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      // make seq      
+      auto seq = FunTree::allocate<Sequence>(content);
+      auto first_one = mac_params.get(0).cast<Sequence>();
+      for (size_t fi=0; fi<first_one->size(); ++fi)
+        seq->add(FunTree::allocate<Value>(first_one->get(fi)->asVar(), content));
+
+
+      // compute
+      for (size_t pi=1; pi<mac_params.size(); ++pi) {
+        auto other = mac_params.get(pi).cast<Sequence>();
+        if (other == nullptr)
+          continue;
+
+        for (size_t oi=0; oi<other->size(); ++oi) {
+          if (oi < seq->size())
+            seq->get(oi)->getVarRef() = seq->get(oi)->getVarRef() / other->get(oi)->getVarRef();
+          else
+            seq->add(FunTree::allocate<Value>(0, content));
+        }
+      }
+
+      return seq;
+    '''

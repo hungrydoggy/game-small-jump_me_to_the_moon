@@ -1,0 +1,358 @@
+ObjectFormat:
+  full_name: 'GraphicsConfig'
+  groups: ['GpuTaskConfigGroup']
+  include_part:
+    '''{
+      #include <inttypes.h>
+
+      #include <common/op/gpu_buffer_usage.h>
+      #include <common/op/draw_option.h>
+      #include <common/op/gpu_primitive_topology.h>
+      #include <common/op/video_memory_pack_property.h>
+      #include <def/gpu/gpu_task_config_def.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <fun_tree/code_set_registry.h>
+    '''
+  result_class: 'GraphicsConfigDef'
+  pre_node_load:
+    '''{(GraphicsConfigDef* result)
+      DrawOptionOp::fillDefault(&result->draw_option, 1);
+      result->vert_vmp_add_usage_flags = 0;
+      result->indx_vmp_add_usage_flags = 0;
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'topology'
+      short_name: 'tpl'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GraphicsConfigDef* result, ContentHandle content)
+              result->topology = GpuPrimitiveTopologyOp::fromStr(content->asValue<string>());
+              if (result->topology == GpuPrimitiveTopology::NONE) {
+                FT_LOG_ERROR("invalid GpuPrimitiveTopology --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'draw_option'
+      short_name: 'dop'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'DrawOption'
+          on_load:
+            '''{(FormatContext* ctx, GraphicsConfigDef* result, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->draw_option, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'vert_shader_path'
+      short_name: 'vsh'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GraphicsConfigDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+              RelStringOp::set(
+                  &result->vert_shader_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'frag_shader_path'
+      short_name: 'fsh'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GraphicsConfigDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+              RelStringOp::set(
+                  &result->frag_shader_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'vert_def'
+      short_name: 'vtd'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'VertexDef'
+          on_load:
+            '''{(FormatContext* ctx, GraphicsConfigDef* result, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->vert_def, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'vertex_vmp_property'
+      short_name: 'vvp'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GraphicsConfigDef* result, ContentHandle content)
+              result->vert_vmp_property = VideoMemoryPackPropertyOp::fromStr(content->asValue<string>());
+              if (result->vert_vmp_property == VideoMemoryPackProperty::NONE) {
+                FT_LOG_ERROR("invalid VideoMemoryPackProperty --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'index_vmp_property'
+      short_name: 'ivp'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GraphicsConfigDef* result, ContentHandle content)
+              result->indx_vmp_property = VideoMemoryPackPropertyOp::fromStr(content->asValue<string>());
+              if (result->indx_vmp_property == VideoMemoryPackProperty::NONE) {
+                FT_LOG_ERROR("invalid VideoMemoryPackProperty --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'vertex_vmp_add_usage_flags'
+      short_name: 'vaf'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(GraphicsConfigDef* result, ContentHandle content)
+                      auto usage = GpuBufferUsageOp::fromStr(content->asValue<string>());
+                      if (usage == GpuBufferUsage::NONE) {
+                        FT_LOG_ERROR("invalid GpuBufferUsage --- %s", content->asValue<string>().c_str());
+                        return false;
+                      }
+                      result->vert_vmp_add_usage_flags |= (GpuBufferUsageFlags)usage;
+                    '''
+    - AttributeFormat:
+      full_name: 'index_vmp_add_usage_flags'
+      short_name: 'iaf'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(GraphicsConfigDef* result, ContentHandle content)
+                      auto usage = GpuBufferUsageOp::fromStr(content->asValue<string>());
+                      if (usage == GpuBufferUsage::NONE) {
+                        FT_LOG_ERROR("invalid GpuBufferUsage --- %s", content->asValue<string>().c_str());
+                        return false;
+                      }
+                      result->indx_vmp_add_usage_flags |= (GpuBufferUsageFlags)usage;
+                    '''
+    - AttributeFormat:
+      full_name: 'viewport'
+      short_name: 'vpr'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 6
+          max_count: 6
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(GraphicsConfigDef* result, ContentHandle content, uint32_t idx)
+                      result->viewport[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'scissor'
+      short_name: 'scs'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 4
+          max_count: 4
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(GraphicsConfigDef* result, ContentHandle content, uint32_t idx)
+                      result->scissor[idx] = content->asValue<uint32_t>();
+                    '''
+    - AttributeFormat:
+      full_name: 'attachments'
+      short_name: 'att'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count:  0
+          max_count: -1
+          pre_new_child:
+            '''{(GraphicsConfigDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->attachments,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+                for (uint32_t ai=0; ai<result->attachments.len; ++ai)
+                  new (&result->attachments[ai]) AttachmentDef();
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'AttachmentGroup'
+                  on_load:
+                    '''{(FormatContext* ctx, GraphicsConfigDef* result, NodeHandle node, ContentHandle content, uint32_t idx)
+                      return ctx->loadSubNode(&result->attachments[idx], node, content);
+                    '''
+    - AttributeFormat:
+      full_name: 'custom_create_framebuffer_attachment_func'
+      short_name: 'create_fb_att_func'
+      is_essential: false
+      formats:
+        - CodeFormat:
+          return_type: 'bool'
+          parameters:
+            -
+              type: 'FrameBufferAttachment*'
+              name: 'out'
+            -
+              type: 'GraphicsConfigDef*'
+              name: 'config'
+            -
+              type: 'ecs::StackAllocator*'
+              name: 'world_stack_alloc'
+            -
+              type: 'GpuTaskBuildContext*'
+              name: 'context'
+            -
+              type: 'int'
+              name: 'framebuffer_attachment_idx'
+          on_load:
+            '''{(GraphicsConfigDef* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              auto path_hash = code->file_path_hash();
+              auto index     = code->index();
+
+              auto params_type = CodeSetRegistry::getCodeFormType(path_hash, index);
+              if (var::getTypeId<GraphicsConfigDef::CreateFramebufferAttachmentFunc_FuncForm>() != params_type) {
+                FT_CNT_LOG_ERROR(content, "params doesn't match --- %" PRIu64, path_hash);
+                return false;
+              }
+
+              auto func =
+                  (GraphicsConfigDef::CreateFramebufferAttachmentFunc)CodeSetRegistry::getCode(path_hash, index);
+              if (func == nullptr) {
+                FT_CNT_LOG_ERROR(content, "func is nullptr --- %" PRIu64", %u", path_hash, index);
+                return false;
+              }
+
+              result->custom_create_framebuffer_attachment_func = func;
+            '''
+    - AttributeFormat:
+      full_name: 'custom_bind_vertex_buffer_func'
+      short_name: 'bind_vert_buff_func'
+      is_essential: false
+      formats:
+        - CodeFormat:
+          return_type: 'void'
+          parameters:
+            -
+              type: 'GpuTaskHandle'
+              name: 'task'
+            -
+              type: 'GpuTaskMemoryHandle'
+              name: 'memory'
+            -
+              type: 'GpuBinderHandle'
+              name: 'binder'
+          on_load:
+            '''{(GraphicsConfigDef* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              auto path_hash = code->file_path_hash();
+              auto index     = code->index();
+
+              auto params_type = CodeSetRegistry::getCodeFormType(path_hash, index);
+              if (var::getTypeId<GraphicsConfigDef::VertexIndexBufferBinderFunc_FuncForm>() != params_type) {
+                FT_CNT_LOG_ERROR(content, "params doesn't match --- %" PRIu64, path_hash);
+                return false;
+              }
+
+              auto func =
+                  (GraphicsConfigDef::VertexIndexBufferBinderFunc)CodeSetRegistry::getCode(path_hash, index);
+              if (func == nullptr) {
+                FT_CNT_LOG_ERROR(content, "func is nullptr --- %" PRIu64", %u", path_hash, index);
+                return false;
+              }
+
+              result->custom_bind_vertex_buffer_func = func;
+            '''
+    - AttributeFormat:
+      full_name: 'custom_bind_index_buffer_func'
+      short_name: 'bind_indx_buff_func'
+      is_essential: false
+      formats:
+        - CodeFormat:
+          return_type: 'void'
+          parameters:
+            -
+              type: 'GpuTaskHandle'
+              name: 'task'
+            -
+              type: 'GpuTaskMemoryHandle'
+              name: 'memory'
+            -
+              type: 'GpuBinderHandle'
+              name: 'binder'
+          on_load:
+            '''{(GraphicsConfigDef* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              auto path_hash = code->file_path_hash();
+              auto index     = code->index();
+
+              auto params_type = CodeSetRegistry::getCodeFormType(path_hash, index);
+              if (var::getTypeId<GraphicsConfigDef::VertexIndexBufferBinderFunc_FuncForm>() != params_type) {
+                FT_CNT_LOG_ERROR(content, "params doesn't match --- %" PRIu64, path_hash);
+                return false;
+              }
+
+              auto func =
+                  (GraphicsConfigDef::VertexIndexBufferBinderFunc)CodeSetRegistry::getCode(path_hash, index);
+              if (func == nullptr) {
+                FT_CNT_LOG_ERROR(content, "func is nullptr --- %" PRIu64", %u", path_hash, index);
+                return false;
+              }
+
+              result->custom_bind_index_buffer_func = func;
+            '''

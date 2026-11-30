@@ -1,0 +1,45 @@
+MacroFormat:
+  full_name: 'Link.make'
+  short_name: 'lnk.make'
+  formats:
+    - MapFormat:
+      attributes:
+        - AttributeFormat:
+          full_name: 'path'
+          short_name: 'pth'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'string'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+        - AttributeFormat:
+          full_name: 'additional_map'
+          short_name: 'add'
+          is_essential: false
+          formats:
+            - ValueFormat:
+              type: 'Map'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(1, content);
+                '''
+    - ValueFormat:
+      type: 'Value'
+      sub_type: 'string'
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+      auto path    = mac_params.get(0)->asValue<string>();
+      auto add_map = mac_params.get(1).cast<Map>();
+
+      return FunTree::allocate<Link>(path, add_map, content);
+    '''

@@ -1,0 +1,30 @@
+GraphicsConfig:
+  tpl: TRIANGLE_LIST
+  vsh: 'shaders/game/opaque.vert'
+  fsh: 'shaders/game/opaque.frag'
+  vaf:
+    - STORAGE
+  iaf:
+    - STORAGE
+  vtd: '@./vertex_def.sdb'
+  vpr: [0, 1, 2, 3, 4, 5]
+  scs: [6, 7, 8, 9]
+  att:
+    - ColorAttachment:
+      nam: 'opaque_color'
+      usf: ['TEXTURE_BINDING']
+      ccv: [0, 0, 0, 1]
+  #  - DepthAttachment:
+  #    nam: 'opaque_depth'
+  #    dcv: 1
+  #    sop: STORE
+  #bind_vert_buff_func:
+  #  '''{(GpuTask* task, GpuTaskMemory* memory, GpuBinder* binder)
+  #    auto& vmp = memory->getVideoMemoryPack(GpuHelper::current_frame(), {"dynamic_vertex_buff"});
+  #    binder->bindVertexBuffer(vmp->buffer(), 0);
+  #  '''
+  #bind_indx_buff_func:
+  #  '''{(GpuTask* task, GpuTaskMemory* memory, GpuBinder* binder)
+  #    auto& vmp = memory->getVideoMemoryPack(GpuHelper::current_frame(), {"dynamic_index_buff"});
+  #    binder->bindIndexBuffer(vmp->buffer(), 0);
+  #  '''

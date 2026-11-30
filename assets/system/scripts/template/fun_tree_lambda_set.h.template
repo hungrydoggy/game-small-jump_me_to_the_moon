@@ -1,0 +1,23 @@
+#pragma once
+
+%$guard_head$%
+
+#include <fun_tree/core/var.h>
+
+
+
+namespace fun_tree {
+    class Content;
+    class Node;
+}
+
+namespace fun_gate {
+
+
+fun_tree::Var LambdaSet_%$path_head$% (fun_tree::Node* node, int code_idx, fun_tree::Content* content);
+
+
+} // namespace fun_gate
+
+
+%$guard_tail$%

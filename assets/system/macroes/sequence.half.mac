@@ -1,0 +1,37 @@
+MacroFormat:
+  full_name: 'Sequence.half'
+  short_name: 'seq.half'
+  formats:
+    - SequenceFormat:
+      min_count:  1
+      max_count: -1
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+      elements:
+        - ElementFormat:
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load: '{true'
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto seq = mac_params.get(0).cast<Sequence>();
+
+
+      auto result = FunTree::allocate<Sequence>(content);
+      for (size_t si=0; si<seq->size(); ++si) {
+        auto p = seq->get(si);
+        if (p == nullptr)
+          continue;
+
+        result->add(FunTree::allocate<Value>(p->asVar() / 2, content));
+      }
+
+      return result;
+    '''

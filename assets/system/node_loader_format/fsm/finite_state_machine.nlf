@@ -1,0 +1,63 @@
+ObjectFormat:
+  full_name: 'FiniteStateMachine'
+  short_name: 'Fsm'
+  aliases: ['FSM']
+  groups: ['TraitGroup']
+  include_part:
+    '''{
+      #include <def/fsm/finite_state_machine_def.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+    '''
+  result_class: 'FiniteStateMachineDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'start_state_name'
+      short_name: 'sta'
+      aliases: ['start_state', 'start']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(FiniteStateMachineDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(
+                  &result->start_state_name, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'states'
+      short_name: 'stt'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(FiniteStateMachineDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->states,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'FSMState'
+                  on_load:
+                    '''{(
+                          FiniteStateMachineDef* result,
+                          FormatContext* ctx,
+                          NodeHandle node,
+                          ContentHandle content,
+                          uint32_t idx,
+                        )
+                      return ctx->loadSubNode(&result->states[idx], node, content);
+                    '''

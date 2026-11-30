@@ -1,0 +1,53 @@
+ObjectFormat:
+  full_name: 'Script'
+  groups: ['ActionGroup']
+  include_part:
+    '''{
+      #include <def/action/script_def.h>
+    '''
+  result_class: 'ScriptActionDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'on_script'
+      short_name: 'scr'
+      aliases: ['script']
+      is_essential: true
+      formats:
+        - CodeFormat:
+          return_type: 'float'
+          default_return_value: '__pr_delta_time'
+          parameters:
+            -
+              type: 'Object*'
+              name: 'owner'
+            -
+              type: 'float'
+              name: 'delta_time'
+            -
+              type: 'void*'
+              name: 'user_data'
+          on_load:
+            '''{(ScriptActionDef* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              result->on_script = { code->file_path_hash(), code->index() };
+            '''
+    - AttributeFormat:
+      full_name: 'on_make_user_data'
+      short_name: 'udt'
+      aliases: ['user_data']
+      is_essential: false
+      formats:
+        - CodeFormat:
+          return_type: 'void*'
+          parameters:
+            -
+              type: 'Object*'
+              name: 'owner'
+            -
+              type: 'float'
+              name: 'progress'
+          on_load:
+            '''{(ScriptActionDef* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              result->on_make_user_data = { code->file_path_hash(), code->index() };
+            '''

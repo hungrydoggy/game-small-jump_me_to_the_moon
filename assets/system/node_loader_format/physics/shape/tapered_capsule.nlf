@@ -1,0 +1,47 @@
+'@./shape_header.nlf':
+  full_name: 'PhysicsTaperedCapsuleShape'
+  short_name: 'TaperedCapsuleShape'
+  aliases: ['TaperedCapsule']
+  groups: ['PhysicsShapeGroup']
+  include_part:
+    '''{
+      #include <def/physics/shape/tapered_capsule_def.h>
+    '''
+  result_class: 'PhysicsTaperedCapsuleShapeDef'
+  attributes+:
+    - AttributeFormat:
+      full_name: 'half_height_of_cylinder'
+      short_name: 'hhc'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsTaperedCapsuleShapeDef* result, FormatContext* ctx, ContentHandle content)
+              result->half_height_of_cylinder = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'top_radius'
+      short_name: 'trd'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsTaperedCapsuleShapeDef* result, FormatContext* ctx, ContentHandle content)
+              result->top_radius = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'bottom_radius'
+      short_name: 'brd'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsTaperedCapsuleShapeDef* result, FormatContext* ctx, ContentHandle content)
+              result->bottom_radius = content->asValue<float>();
+            '''

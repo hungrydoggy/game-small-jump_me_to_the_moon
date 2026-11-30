@@ -1,0 +1,93 @@
+'@./temporal_header.nlf':
+  full_name: 'RotateBy'
+  groups: ['ActionGroup']
+  include_part:
+    '''{
+      #include <glm/glm.hpp>
+      #include <glm/gtc/quaternion.hpp>
+
+      #include <common/core/string_modifier.h>
+      #include <def/op/rel_string.h>
+      #include <def/action/rotate_by_def.h>
+    '''
+  result_class: 'RotateByActionDef'
+  pre_node_load:
+    '''{(RotateByActionDef* result, LoaderContext* ctx)
+      result->value[3] = NAN;
+    '''
+  post_node_load:
+    '''{(RotateByActionDef* result, LoaderContext* ctx)
+
+      if (result->header.target_path.len <= 0)
+        RelStringOp::set(&result->header.target_path, (ecs::StackAllocator*)ctx->stack_allocator, ".", 1);
+
+      glm::quat qv;
+      if (isnan(result->value[3]) == true) {
+        qv =
+            glm::normalize(
+              glm::quat(
+                glm::vec3{
+                  glm::radians(result->value[0]),
+                  glm::radians(result->value[1]),
+                  glm::radians(result->value[2]),
+                }
+              )
+            );
+      }else {
+        qv = glm::normalize(glm::quat{ result->value[3], result->value[0], result->value[1], result->value[2], });
+      }
+      result->value[0] = qv.x;
+      result->value[1] = qv.y;
+      result->value[2] = qv.z;
+      result->value[3] = qv.w;
+
+    '''
+  attributes+:
+    - AttributeFormat:
+      full_name: 'value'
+      short_name: 'val'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 4
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(RotateByActionDef* result, ContentHandle content, uint32_t idx)
+                      result->value[idx] = content->asValue<float>();
+                    '''
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(RotateByActionDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              uint32_t colon_cnt;
+              StringModifier(v_str).count(colon_cnt, ':');
+              if (colon_cnt > 2) {
+                FT_CNT_LOG_ERROR(content, "invalid data_key_path format --- ex: <path>:<data_key>");
+                return false;
+              }
+
+              RelStringOp::set(
+                  &result->data_key_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'ActionFloatValueSetter'
+          on_load:
+            '''{(
+                  RotateByActionDef* result,
+                  FormatContext* ctx,
+                  NodeHandle node,
+                  ContentHandle content,
+                  uint32_t idx,
+                )
+              return ctx->loadSubNode(&result->value_setter, node, content);
+            '''

@@ -1,0 +1,96 @@
+ObjectFormat:
+  full_name: 'Parallel'
+  groups: ['ActionGroup']
+  include_part:
+    '''{
+      #include <common/core/string_modifier.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <def/action/parallel_def.h>
+    '''
+  result_class: 'ParallelActionDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'repeat_count'
+      short_name: 'rpt'
+      aliases: ['repeat']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(ParallelActionDef* result, ContentHandle content)
+              result->repeat_count_value = content->asValue<uint16_t>();
+            '''
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ParallelActionDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              uint32_t colon_cnt;
+              StringModifier(v_str).count(colon_cnt, ':');
+              if (colon_cnt > 2) {
+                FT_CNT_LOG_ERROR(content, "invalid data_key_path format --- ex: <path>:<data_key>");
+                return false;
+              }
+
+              RelStringOp::set(
+                  &result->repeat_count_data_key_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'ActionFloatValueSetter'
+          on_load:
+            '''{(
+                  ParallelActionDef* result,
+                  FormatContext* ctx,
+                  NodeHandle node,
+                  ContentHandle content,
+                  uint32_t idx,
+                )
+              return ctx->loadSubNode(&result->repeat_count_value_setter, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'children'
+      short_name: 'chl'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          result_class: 'ActionDefHeader'
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(ParallelActionDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->children,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'ActionGroup'
+                  on_load:
+                    '''{(
+                          ParallelActionDef* result,
+                          FormatContext* ctx,
+                          NodeHandle node,
+                          ContentHandle content,
+                          uint32_t idx,
+                        )
+                      auto action_def =
+                          ecs::StackAllocatorOp::push(
+                            (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                          );
+                      ctx->callResultDefaultCtor(action_def, node, content);
+                      result->children[idx].setOffset(action_def);
+                      return ctx->loadSubNode(result->children[idx].get(), node, content);
+                    '''

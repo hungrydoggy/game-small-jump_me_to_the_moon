@@ -1,0 +1,25 @@
+MacroFormat:
+  full_name: 'Math.abs'
+  short_name: 'math.abs'
+  aliases: ['abs']
+  formats:
+    - ValueFormat:
+      type: 'Value'
+      sub_type: 'number'
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      Var v = mac_params.get(0)->asVar();
+      if (v < 0)
+        v = -v;
+
+      return FunTree::allocate<Value>(v, content);
+    '''
+
+

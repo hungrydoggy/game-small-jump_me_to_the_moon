@@ -1,0 +1,87 @@
+# abstract
+ObjectFormat:
+  full_name: 'ShapeHeader'
+  include_part:
+    '''{
+      #include <glm/glm.hpp>
+      #include <glm/gtc/quaternion.hpp>
+
+      #include <def/physics/shape_def_header.h>
+    '''
+  result_class: 'PhysicsShapeDefHeader'
+  attributes:
+    - AttributeFormat:
+      full_name: 'position'
+      short_name: 'pos'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 3
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(PhysicsShapeDefHeader* result, ContentHandle content, uint32_t idx)
+                      result->position[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'rotation'
+      short_name: 'rot'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 4
+          post_new_child:
+            '''{(PhysicsShapeDefHeader* result, ContentHandle content, uint32_t idx)
+              if (idx == 2 && content.cast<Sequence>()->size() == 3) {
+                glm::quat qv =
+                    glm::normalize(
+                      glm::quat(
+                        glm::vec3{
+                          glm::radians(result->rotation[0]),
+                          glm::radians(result->rotation[1]),
+                          glm::radians(result->rotation[2]),
+                        }
+                      )
+                    );
+                result->rotation[0] = qv.x;
+                result->rotation[1] = qv.y;
+                result->rotation[2] = qv.z;
+                result->rotation[3] = qv.w;
+              }
+
+              return true;
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(PhysicsShapeDefHeader* result, ContentHandle content, uint32_t idx)
+                      result->rotation[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'scale'
+      short_name: 'scl'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 3
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(PhysicsShapeDefHeader* result, ContentHandle content, uint32_t idx)
+                      result->scale[idx] = content->asValue<float>();
+                    '''

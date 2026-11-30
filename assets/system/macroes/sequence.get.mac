@@ -1,0 +1,50 @@
+MacroFormat:
+  full_name: 'Sequence.get'
+  short_name: 'seq.get'
+  formats:
+    - MapFormat:
+      attributes:
+        - AttributeFormat:
+          full_name: 'sequence'
+          short_name: 'seq'
+          is_essential: true
+          formats:
+            - SequenceFormat:
+              min_count:  0
+              max_count: -1
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(1, content);
+                '''
+              elements:
+                - ElementFormat:
+                  formats:
+                    - ValueFormat:
+                      type: 'any'
+                      on_load:
+                        '{true'
+        - AttributeFormat:
+          full_name: 'index'
+          short_name: 'idx'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto idx = mac_params.get(0)->asValue<size_t>();
+      auto seq = mac_params.get(1).cast<Sequence>();
+
+      if (idx >= seq->size())
+        return nullptr;
+
+      return seq->get(idx);
+    '''

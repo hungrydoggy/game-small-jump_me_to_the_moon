@@ -1,0 +1,68 @@
+ObjectFormat:
+  full_name: 'PhysicsLayer'
+  include_part:
+    '''{
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <def/physics/physics_layer_def.h>
+    '''
+  result_class: 'PhysicsLayerDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'name'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(PhysicsLayerDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(
+                  &result->name, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'broadphase'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(PhysicsLayerDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(
+                  &result->broadphase, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'collides_with'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(PhysicsLayerDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->collides_with,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(PhysicsLayerDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+                      auto v_str = content->asValue<string>();
+                      RelStringOp::set(
+                          &result->collides_with[idx], (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+                      );
+                    '''

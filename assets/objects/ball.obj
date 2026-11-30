@@ -1,0 +1,76 @@
+Object:
+  include_part:
+    '''{
+      #include <common/core/log.h>
+      #include <content/physics/body.h>
+      #include <content/object.h>
+      #include <content/scene.h>
+    '''
+  nam: 'ball'
+  ref:
+    width: { '$width': 25  }
+    speed: { '$speed': 300 }
+    img_ratio: { '!/':[162.0, 138] }
+    img_w: { '!*':['$width', '$img_ratio'] }
+  dat:
+    'type': 'ball'
+    'base_speed': '$speed'
+    'speed': '$speed'
+    'width': '$width'
+  fnc:
+    '~scaleSpeed':
+      '''{(Object* self, float scale)
+        auto& data_map = self->data_map();
+        auto base_speed = data_map.get("base_speed", 100.f);
+        auto speed      = data_map.get("speed"     , 100.f);
+        speed = math::max(speed * scale, base_speed);
+        data_map.set("speed", speed);
+      '''
+    '~setSpeedBase':
+      '''{(Object* self)
+        auto& data_map = self->data_map();
+        data_map.set("speed", data_map.get("base_speed", 100.f));
+      '''
+    'updateLinearVelocity':
+      '''{(void* user_data)
+        auto self = (Object*)user_data;
+
+        auto body = self->body();
+        if (body->is_active() == false)
+          return;
+
+        auto speed = self->data_map().get(hashString64("speed"), 100.f);
+        auto vel = body->getLinearVelocity();
+        auto vel_sq = glm::dot(vel, vel);
+        if (vel_sq < speed * speed) {
+          if (vel_sq != 0)
+            body->setLinearVelocity(glm::normalize(vel) * speed);
+          else
+            body->setLinearVelocity(0, speed, 0);
+        }
+      '''
+    '%onUpdate':
+      '''{(Object* self, float delta_time)
+        self->scene()->pushAfterPhysicsJob({ updateLinearVelocity, self });
+      '''
+  vie:
+    Image:
+      tex: 'textures/hedgehog/ball.png'
+      siz: ['$img_w', 0]
+      pvt: [0.5, 0.5]
+      mat: 'TRANSPARENT'
+  bdy:
+    Body:
+      mot: 'DYNAMIC'
+      moq: 'LINEARCAST'
+      lyr: 'BALL'
+      dof: ['TRANSLATIONX', 'TRANSLATIONY']
+      fri: 0.0
+      res: 1.0
+      lid: 0.0
+      and: 0.0
+      grf: 0.0
+      mlv: 1000.0
+  shp:
+    - Sphere:
+      rad: {'!*':['$width', 0.5]}

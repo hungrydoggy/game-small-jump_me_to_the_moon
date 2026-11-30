@@ -1,0 +1,35 @@
+MacroFormat:
+  full_name: 'Color.fromRgbaBytes'
+  short_name: 'col.rgba'
+  formats:
+    - SequenceFormat:
+      min_count: 4
+      max_count: 4
+      elements:
+        - ElementFormat:
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.add(0, content);
+                '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto r = mac_params.get(0)->cast<Value>()->var().as<uint32_t>() / 255.f;
+      auto g = mac_params.get(1)->cast<Value>()->var().as<uint32_t>() / 255.f;
+      auto b = mac_params.get(2)->cast<Value>()->var().as<uint32_t>() / 255.f;
+      auto a = mac_params.get(3)->cast<Value>()->var().as<uint32_t>() / 255.f;
+
+      auto seq = FunTree::allocate<Sequence>(content);
+      seq->add(FunTree::allocate<Value>(Var(r), content));
+      seq->add(FunTree::allocate<Value>(Var(g), content));
+      seq->add(FunTree::allocate<Value>(Var(b), content));
+      seq->add(FunTree::allocate<Value>(Var(a), content));
+
+      return seq;
+    '''

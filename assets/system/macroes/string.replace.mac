@@ -1,0 +1,61 @@
+MacroFormat:
+  full_name: 'String.replace'
+  short_name: 'str.replace'
+  include_part:
+    '''{
+      #include <common/core/util.h>
+    '''
+  formats:
+    - MapFormat:
+      attributes:
+        - AttributeFormat:
+          full_name: 'string'
+          short_name: 'str'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'string'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+        - AttributeFormat:
+          full_name: 'from'
+          short_name: 'frm'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'string'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(1, content);
+                '''
+        - AttributeFormat:
+          full_name: 'to'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'string'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(2, content);
+                '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      // get params
+      auto str = mac_params.get(0)->asValue<string>();
+      auto frm = mac_params.get(1)->asValue<string>();
+      auto to  = mac_params.get(2)->asValue<string>();
+
+
+      // make result
+      auto replaced = Util::replace(str, frm, to);
+
+      return FunTree::allocate<Value>(replaced, content);
+    '''

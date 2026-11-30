@@ -1,0 +1,38 @@
+MacroFormat:
+  full_name: 'Math.min'
+  short_name: 'math.min'
+  aliases: ['min']
+  formats:
+    - SequenceFormat:
+      min_count:  1
+      max_count: -1
+      elements:
+        - ElementFormat:
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.add(content);
+                '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      Var result = mac_params.get(0)->asVar();
+      for (size_t pi=1; pi<mac_params.size(); ++pi) {
+        auto p = mac_params.get(pi);
+        if (p == nullptr)
+          continue;
+
+        auto pv = p->asVar();
+        if (pv < result)
+          result = pv;
+      }
+
+      return FunTree::allocate<Value>(result, content);
+    '''
+
+

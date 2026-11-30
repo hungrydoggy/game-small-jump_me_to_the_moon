@@ -1,0 +1,66 @@
+'@./temporal_header.nlf':
+  full_name: 'ScaleBy'
+  groups: ['ActionGroup']
+  include_part:
+    '''{
+      #include <common/core/string_modifier.h>
+      #include <def/op/rel_string.h>
+      #include <def/action/scale_by_def.h>
+    '''
+  result_class: 'ScaleByActionDef'
+  post_node_load:
+    '''{(ScaleByActionDef* result, LoaderContext* ctx)
+
+      if (result->header.target_path.len <= 0)
+        RelStringOp::set(&result->header.target_path, (ecs::StackAllocator*)ctx->stack_allocator, ".", 1);
+
+    '''
+  attributes+:
+    - AttributeFormat:
+      full_name: 'value'
+      short_name: 'val'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 3
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(ScaleByActionDef* result, ContentHandle content, uint32_t idx)
+                      result->value[idx] = content->asValue<float>();
+                    '''
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ScaleByActionDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              uint32_t colon_cnt;
+              StringModifier(v_str).count(colon_cnt, ':');
+              if (colon_cnt > 2) {
+                FT_CNT_LOG_ERROR(content, "invalid data_key_path format --- ex: <path>:<data_key>");
+                return false;
+              }
+
+              RelStringOp::set(
+                  &result->data_key_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'ActionFloatValueSetter'
+          on_load:
+            '''{(
+                  ScaleByActionDef* result,
+                  FormatContext* ctx,
+                  NodeHandle node,
+                  ContentHandle content,
+                  uint32_t idx,
+                )
+              return ctx->loadSubNode(&result->value_setter, node, content);
+            '''

@@ -1,0 +1,27 @@
+MacroFormat:
+  full_name: 'Sequence.pick'
+  short_name: 'seq.pick'
+  include_part: '{#include <common/core/random.h>'
+  formats:
+    - SequenceFormat:
+      min_count:  1
+      max_count: -1
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+      elements:
+        - ElementFormat:
+          formats:
+            - ValueFormat:
+              type: 'any'
+              on_load: '{true'
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto seq = mac_params.get(0).cast<Sequence>();
+
+      return seq->get(Random::draw(0, seq->size()-1));
+    '''

@@ -1,0 +1,70 @@
+ObjectFormat:
+  full_name: 'Bone'
+  include_part:
+    '''{
+      #include <def/mesh/bone.h>
+      #include <def/op/rel_string.h>
+    '''
+  result_class: 'Bone'
+  attributes:
+    - AttributeFormat:
+      full_name: 'sid'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(Bone* result, FormatContext* ctx, ContentHandle content)
+              auto v = content->asValue<string>();
+              RelStringOp::set(&result->sid, (ecs::StackAllocator*)ctx->stack_allocator, v.data(), v.length());
+            '''
+    - AttributeFormat:
+      full_name: 'name'
+      short_name: 'nam'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(Bone* result, FormatContext* ctx, ContentHandle content)
+              auto v = content->asValue<string>();
+              RelStringOp::set(&result->name, (ecs::StackAllocator*)ctx->stack_allocator, v.data(), v.length());
+            '''
+    - AttributeFormat:
+      full_name: 'transform_matrix'
+      short_name: 'trm'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 16
+          max_count: 16
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(Bone* result, ContentHandle content, uint32_t idx)
+                      result->transform_matrix[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'inv_bind_matrix'
+      short_name: 'ibm'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 16
+          max_count: 16
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(Bone* result, ContentHandle content, uint32_t idx)
+                      result->inv_bind_matrix[idx] = content->asValue<float>();
+                    '''

@@ -1,0 +1,128 @@
+ObjectFormat:
+  full_name: 'GpuTask'
+  include_part:
+    '''{
+      #include <common/ecs/stack_allocator.h>
+      #include <common/op/gpu_cmd_run_type.h>
+      #include <def/gpu/gpu_task_config_def.h>
+      #include <def/gpu/gpu_task_def.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <fun_tree/content/object.h>
+    '''
+  result_class: 'GpuTaskDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'name'
+      short_name: 'nam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GpuTaskDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(
+                  &result->name, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'cmd_run_type'
+      short_name: 'crt'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GpuTaskDef* result, ContentHandle content)
+              result->cmd_run_type = GpuCmdRunTypeOp::fromStr(content->asValue<string>());
+              if (result->cmd_run_type == GpuCmdRunType::NONE) {
+                FT_LOG_ERROR("invalid GpuCmdRunType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'shader_data_binds'
+      short_name: 'sdb'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(GpuTaskDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->shader_data_bind_defs,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'ShaderDataBind'
+                  on_load:
+                    '''{(GpuTaskDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content, uint32_t idx)
+                      return ctx->loadSubNode(&result->shader_data_bind_defs[idx], node, content);
+                    '''
+    - AttributeFormat:
+      full_name: 'config'
+      short_name: 'cnf'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'GpuTaskConfigGroup'
+          on_load:
+            '''{(GpuTaskDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              auto& name = content->cast<fun_tree::Object>()->name();
+              if (name == "GraphicsConfig") {
+                auto cnf =
+                    new
+                      (ecs::StackAllocatorOp::push((ecs::StackAllocator*)ctx->stack_allocator, sizeof(GraphicsConfigDef)))
+                      GraphicsConfigDef();
+                result->graphics_config.setOffset(cnf);
+                return ctx->loadSubNode(result->graphics_config.get(), node, content);
+              }else if (name == "ComputeConfig") {
+                auto cnf =
+                    new
+                      (ecs::StackAllocatorOp::push((ecs::StackAllocator*)ctx->stack_allocator, sizeof(ComputeConfigDef)))
+                      ComputeConfigDef();
+                result->compute_config.setOffset(cnf);
+                return ctx->loadSubNode(result->compute_config.get(), node, content);
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'extra_vmp_alloc_items'
+      short_name: 'eva'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(GpuTaskDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray<ExtraVmpAllocItemDef>(
+                    &result->extra_vmp_alloc_items,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'ExtraVmpAllocItemDef'
+                  on_load:
+                    '''{(FormatContext* ctx, GpuTaskDef* result, NodeHandle node, ContentHandle content, uint32_t idx)
+                      return ctx->loadSubNode(&result->extra_vmp_alloc_items[idx], node, content);
+                    '''

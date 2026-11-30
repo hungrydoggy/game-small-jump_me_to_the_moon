@@ -1,0 +1,37 @@
+ObjectFormat:
+  full_name: 'GameBaseAxis'
+  include_part:
+    '''{
+      #include <common/op/axis.h>
+      #include <def/game_base_axis.h>
+    '''
+  result_class: 'GameBaseAxis'
+  attributes:
+    - AttributeFormat:
+      full_name: 'base_axis'
+      short_name: 'axs'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GameBaseAxis* result, ContentHandle content)
+              result->base_axis = AxisOp::fromStr(content->asValue<string>());
+              if (result->base_axis == Axis::NONE) {
+                FT_LOG_ERROR("invalid Axis --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'axis_size'
+      short_name: 'siz'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(GameBaseAxis* result, ContentHandle content)
+              result->axis_size = content->asValue<uint32_t>();
+            '''

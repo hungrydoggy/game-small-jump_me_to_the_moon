@@ -1,0 +1,141 @@
+ObjectFormat:
+  full_name: 'Mesh'
+  include_part:
+    '''{
+      #include <def/mesh/mesh_def.h>
+      #include <def/op/rel_array.h>
+    '''
+  result_class: 'MeshDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'vertex_properties'
+      short_name: 'vpr'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(MeshDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->vertex_properties,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+                for (uint32_t vi=0; vi<result->vertex_properties.len; ++vi)
+                  result->vertex_properties[vi] = {};
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'VertexProperty'
+                  on_load:
+                    '''{(MeshDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content, uint32_t idx)
+                      return ctx->loadSubNode(&result->vertex_properties[idx], node, content);
+                    '''
+    - AttributeFormat:
+      full_name: 'vertex_data'
+      short_name: 'vdt'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(MeshDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->vertex_data,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(MeshDef* result, ContentHandle content, uint32_t idx)
+                      result->vertex_data[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'indices'
+      short_name: 'idx'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(MeshDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->indices,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(MeshDef* result, ContentHandle content, uint32_t idx)
+                      result->indices[idx] = content->asValue<uint32_t>();
+                    '''
+    - AttributeFormat:
+      full_name: 'bind_shape_matrix'
+      short_name: 'bsm'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 16
+          max_count: 16
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(MeshDef* result, ContentHandle content, uint32_t idx)
+                      result->bind_shape_matrix[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'bones'
+      short_name: 'bon'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(MeshDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->bones,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'Bone'
+                  on_load:
+                    '''{(MeshDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content, uint32_t idx)
+                      return ctx->loadSubNode(&result->bones[idx], node, content);
+                    '''

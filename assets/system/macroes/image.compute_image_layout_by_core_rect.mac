@@ -1,0 +1,56 @@
+MacroFormat:
+  full_name: 'Image.computeImageLayoutByCoreRect'
+  short_name: 'img.layoutByCoreRect'
+  formats:
+    - SequenceFormat:
+      min_count: 8
+      max_count: 8
+      elements:
+        - ElementFormat:
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.add(content);
+                '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto core_x = mac_params.get(0)->asVar().as<float>();
+      auto core_y = mac_params.get(1)->asVar().as<float>();
+      auto core_w = mac_params.get(2)->asVar().as<float>();
+      auto core_h = mac_params.get(3)->asVar().as<float>();
+      auto tex_w  = mac_params.get(4)->asVar().as<float>();
+      auto tex_h  = mac_params.get(5)->asVar().as<float>();
+      auto width  = mac_params.get(6)->asVar().as<float>();
+      auto height = mac_params.get(7)->asVar().as<float>();
+
+      if (width == 0.f && height == 0.f) {
+        FT_CNT_LOG_ERROR(content, "one of width or height must not be zero");
+        return nullptr;
+      }
+
+      if (width == 0.f)
+        width = height * tex_w / tex_h;
+      else if (height == 0.f)
+        height = width * tex_h / tex_w;
+
+      auto pvt_x = core_x + (core_w * 0.5f);
+      auto pvt_y = core_y + (core_h * 0.5f);
+
+      auto seq = FunTree::allocate<Sequence>(content);
+      seq->add(FunTree::allocate<Value>(width                  , content));  // width
+      seq->add(FunTree::allocate<Value>(height                 , content));  // height
+      seq->add(FunTree::allocate<Value>(width  * tex_w / core_w, content));  // img_w
+      seq->add(FunTree::allocate<Value>(height * tex_h / core_h, content));  // img_h
+      seq->add(FunTree::allocate<Value>(pvt_x / tex_w          , content));  // img_pvt_x
+      seq->add(FunTree::allocate<Value>(1.f - pvt_y / tex_h    , content));  // img_pvt_y
+
+      return seq;
+    '''
+
+

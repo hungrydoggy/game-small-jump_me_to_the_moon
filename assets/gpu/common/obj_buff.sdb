@@ -1,0 +1,10 @@
+ShaderDataBind:
+  nam: obj_buff
+  dtp: 'READONLY_STORAGE_BUFFER'
+  len: 1
+  byt:
+    '!multiply': [192, '$kMaxObjectCount']
+  usg:
+    - COPY_DST
+    - STORAGE
+  prp: STATIC_STAGED

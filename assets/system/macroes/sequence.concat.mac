@@ -1,0 +1,33 @@
+MacroFormat:
+  full_name: 'Sequence.concat'
+  short_name: 'seq.concat'
+  formats:
+    - SequenceFormat:
+      min_count:  0
+      max_count: -1
+      elements:
+        - ElementFormat:
+          formats:
+            - SequenceFormat:
+              min_count:  0
+              max_count: -1
+              elements:
+                - ElementFormat:
+                  formats:
+                    - ValueFormat:
+                      type: 'any'
+                      on_load:
+                        '''{(Macro* result, ContentHandle content)
+                          result->params.add(content);
+                        '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto seq = FunTree::allocate<Sequence>(content);
+      for (size_t mi=0; mi<mac_params.size(); ++mi)
+        seq->add(mac_params.get(mi));
+
+      return seq;
+    '''

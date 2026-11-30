@@ -1,0 +1,146 @@
+ObjectFormat:
+  full_name: 'BlendOption'
+  include_part:
+    '''{
+      #include <common/op/draw_option.h>
+      #include <def/gpu/draw_option.h>
+    '''
+  result_class: 'BlendOption'
+  pre_node_load:
+    '''{(BlendOption* result)
+      BlendOptionOp::fillDefault(result, 1);
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'enable'
+      short_name: 'ena'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(BlendOption* result, ContentHandle content)
+              result->enable = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'src_factor'
+      short_name: 'sfc'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(BlendOption* result, ContentHandle content)
+              result->src_factor = BlendOptionOp::getFactorTypeFromStr(content->asValue<string>());
+              if (result->src_factor == BlendOptionFactorType::NONE) {
+                FT_LOG_ERROR("invalid BlendOptionFactorType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'dst_factor'
+      short_name: 'dfc'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(BlendOption* result, ContentHandle content)
+              result->dst_factor = BlendOptionOp::getFactorTypeFromStr(content->asValue<string>());
+              if (result->dst_factor == BlendOptionFactorType::NONE) {
+                FT_LOG_ERROR("invalid BlendOptionFactorType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'equation'
+      short_name: 'eqa'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+          on_load:
+            '''{(BlendOption* result, ContentHandle content)
+              result->equation = BlendOptionOp::getEquationTypeFromStr(content->asValue<string>());
+              if (result->equation == BlendOptionEquationType::NONE) {
+                FT_LOG_ERROR("invalid BlendOptionEquationType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'src_alpha_factor'
+      short_name: 'saf'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(BlendOption* result, ContentHandle content)
+              result->src_alpha_factor = BlendOptionOp::getFactorTypeFromStr(content->asValue<string>());
+              if (result->src_alpha_factor == BlendOptionFactorType::NONE) {
+                FT_LOG_ERROR("invalid BlendOptionFactorType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'dst_alpha_factor'
+      short_name: 'daf'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(BlendOption* result, ContentHandle content)
+              result->dst_alpha_factor = BlendOptionOp::getFactorTypeFromStr(content->asValue<string>());
+              if (result->dst_alpha_factor == BlendOptionFactorType::NONE) {
+                FT_LOG_ERROR("invalid BlendOptionFactorType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'alpha_equation'
+      short_name: 'aeq'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(BlendOption* result, ContentHandle content)
+              result->alpha_equation = BlendOptionOp::getEquationTypeFromStr(content->asValue<string>());
+              if (result->alpha_equation == BlendOptionEquationType::NONE) {
+                FT_LOG_ERROR("invalid BlendOptionEquationType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'masks'
+      short_name: 'msk'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(BlendOption* result, ContentHandle content)
+                      auto mask_bit = BlendOptionOp::getMaskBitFromStr(content->asValue<string>());
+                      if (mask_bit == BlendOptionMaskBit::NONE) {
+                        FT_LOG_ERROR("invalid BlendOptionMaskBit --- %s", content->asValue<string>().c_str());
+                        return false;
+                      }
+
+                      result->mask |= (BlendOptionMaskBitFlags)mask_bit;
+                    '''

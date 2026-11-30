@@ -1,0 +1,54 @@
+MacroFormat:
+  full_name: 'String.split'
+  short_name: 'str.split'
+  include_part:
+    '''{
+      #include <common/core/util.h>
+    '''
+  formats:
+    - MapFormat:
+      attributes:
+        - AttributeFormat:
+          full_name: 'string'
+          short_name: 'str'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'string'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(0, content);
+                '''
+        - AttributeFormat:
+          full_name: 'separator'
+          short_name: 'sep'
+          is_essential: true
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'string'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.set(1, content);
+                '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      // get params
+      auto str = mac_params.get(0)->asValue<string>();
+      auto sep = mac_params.get(1)->asValue<string>();
+
+
+      // make result
+      vector<string> splited;
+      Util::split(str, sep[0], splited);
+
+      auto result = FunTree::allocate<Sequence>(content);
+      for (auto& sp : splited)
+        result->add(FunTree::allocate<Value>(sp, content));
+
+      return result;
+    '''

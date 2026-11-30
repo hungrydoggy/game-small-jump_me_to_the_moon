@@ -1,0 +1,88 @@
+Scene:
+  include_part:
+    '''{
+      #include <common/core/log.h>
+      #include <common/event/pointer_event.h>
+      #include <content/physics/body.h>
+      #include <content/trait/camera.h>
+      #include <content/object.h>
+      #include <content/scene.h>
+    '''
+  nam: 'test_scene'
+  gtr: '@gpu/game_runner.gtr'
+  phy:
+    PhysicsWorld:
+      scl: 0.01
+      dof: ['PLANE2D']
+      gra: [0, 0, 0]
+  chl:
+    - Obj:
+      nam: 'camera'
+      pos: [0, 0, 5000]
+      trt:
+        - Camera:
+          prj: 'ORTHOGONAL'
+
+
+    - Obj:
+      nam: 'out'
+      fnc:
+        '%onBodyContact':
+          '''{(Object* self, Object* opposite, PhysicsCollisionEvent* event, PhysicsContactPoint* contact_points)
+            LOG("%s out", opposite->name().c_str());
+            opposite->is_active_self(false);
+          '''
+      bdy:
+        Body:
+          mot: 'STATIC'
+          lyr: 'GROUND'
+          res: 1
+      chl:
+        #- Obj:
+        #  nam: 'top'
+        #  pos: [0, '!+':['$half_game_height', 200], -10]
+        #  col: [1, 0, 0, 0.5]
+        #  vie:
+        #    Image:
+        #      tex: '%white'
+        #      siz: ['!*':['$game_width', 4], 200]
+        #      pvt: [0.5, 0.5]
+        #  shp:
+        #    - Box:
+        #      hsz: ['!*':['$game_width', 2], 100, 1000]
+        - Obj:
+          nam: 'bottom'
+          pos: [0, '!-':[-200, '$half_game_height'], -10]
+          col: [0, 1, 0, 0.5]
+          vie:
+            Image:
+              tex: '%white'
+              siz: ['!*':['$game_width', 4], 200]
+              pvt: [0.5, 0.5]
+          shp:
+            - Box:
+              hsz: ['!*':['$game_width', 2], 100, 1000]
+        - Obj:
+          nam: 'left'
+          pos: ['!-':[-0, '$half_game_width'], 0, -10]
+          col: [0, 0, 1, 0.5]
+          vie:
+            Image:
+              tex: '%white'
+              siz: [200, '!*':['$game_height', 4]]
+              pvt: [0.5, 0.5]
+          shp:
+            - Box:
+              hsz: [100, '!*':['$game_height', 2], 1000]
+        #- Obj:
+        #  nam: 'right'
+        #  pos: ['!+':['$half_game_width', -200], 0, -10]
+        #  col: [0, 0, 1, 0.5]
+        #  vie:
+        #    Image:
+        #      tex: '%white'
+        #      siz: [200, '!*':['$game_height', 4]]
+        #      pvt: [0.5, 0.5]
+        #  shp:
+        #    - Box:
+        #      hsz: [100, '!*':['$game_height', 2], 1000]

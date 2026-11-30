@@ -1,0 +1,21 @@
+VertexDef:
+  byt: 32
+  atl:
+    - VertexAttributeDef:
+      usg: POSITION
+      bnd: 0
+      loc: 0
+      fmt: Float32x3
+      ofs: 0
+    - VertexAttributeDef:
+      usg: ST
+      bnd: 0
+      loc: 1
+      fmt: Float32x2
+      ofs: 16
+    - VertexAttributeDef:
+      usg: OBJECT_IDX
+      bnd: 0
+      loc: 2
+      fmt: Uint32
+      ofs: 24

@@ -1,0 +1,99 @@
+Object:
+  include_part:
+    '''{
+      #include <content/physics/body.h>
+      #include <content/object.h>
+      #include <content/project.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+        extern Project g_project;
+      }
+    '''
+  nam: 'sparrow'
+  ref:
+    width: {'$width': 30}
+  fnc:
+    '~appear':
+      '''{(Object* self, float x, float y)
+        auto& pos = self->position();
+        self->position({x, y, pos.z});
+        self->is_active_self(true);
+
+        for (auto chl=self->getFirstChild(); chl; chl=chl->getNextSibling()) {
+          if (chl->name() != "parachute") {
+            chl->is_active_self(false);
+          }else {
+            chl->is_active_self(true);
+            chl->position(0, 0, 0);
+            chl->rotation(0, 0, 0, 1);
+            chl->body()->setLinearVelocity(0, 30, 0);
+          }
+        }
+      '''
+    '~gain':
+      '''{(Object* self)
+        self->is_active_self(false);
+        self->sendMessage("/", "~onGainSparrow");
+      '''
+  chl:
+    - Obj:
+      nam: 'parachute'
+      ref:
+        img_layout: { '!img.layoutByCoreRect':[59.0, 218.0, 131.0, 167.0, 293.0, 398.0, '$width', 0] }
+        width    : { '!seq.get':{ seq: '$img_layout', idx: 0 } }
+        height   : { '!seq.get':{ seq: '$img_layout', idx: 1 } }
+        img_w    : { '!seq.get':{ seq: '$img_layout', idx: 2 } }
+        img_h    : { '!seq.get':{ seq: '$img_layout', idx: 3 } }
+        img_pvt_x: { '!seq.get':{ seq: '$img_layout', idx: 4 } }
+        img_pvt_y: { '!seq.get':{ seq: '$img_layout', idx: 5 } }
+
+        core_x: { '!/':['!*':['!+':[ 59.0, 65.5], '$width' ], 131.0] }
+        core_y: { '!/':['!*':['!+':[218.0, 83.5], '$height'], 167.0] }
+        parachute_box_x: { '!-':['!/':['!*':['!+':[10.0, 136.0], '$width' ], 131.0], '$core_x'] }
+        parachute_box_y: { '!-':['$core_y', '!/':['!*':['!+':[11.0, 149.5], '$height'], 167.0]] }
+        parachute_box_w: { '!/':['!*':[272.0, '$width' ], 131.0] }
+        parachute_box_h: { '!/':['!*':[199.0, '$height'], 167.0] }
+      fnc:
+        '%onBodyContact':
+          '''{(Object* self, Object* opposite, PhysicsCollisionEvent* event, PhysicsContactPoint* contact_points)
+            if (opposite->name() == "paddle_bar") {
+              self->sendMessage("~", hashString64("~gain"));
+            }
+          '''
+        '%onUpdate':
+          '''{(Object* self, float delta_time)
+            const float sway_freq = 3.f;
+            const float sway_magnitude = 200.f;
+            float sway_force_x = std::sin(g_project.elapsed_time() * sway_freq) * sway_magnitude;
+
+            auto body = self->body();
+            auto linear_vel = body->getLinearVelocity();
+            float tilt_torque_z = -linear_vel.x * 0.8f;
+
+            body->addForce(sway_force_x, 0.f, 0.f);
+            body->addTorque(0.f, 0.f, tilt_torque_z);
+          '''
+      vie:
+        Image:
+          tex: 'textures/sparrow.parachute.png'
+          siz: ['$img_w', '$img_h']
+          pvt: ['$img_pvt_x', '$img_pvt_y']
+          mat: 'TRANSPARENT'
+      bdy:
+        Body:
+          mot: 'DYNAMIC'
+          lyr: 'ITEM'
+          grf: 0.1
+          res: 1.0
+          lid: 1.2
+          and: 2.5
+          mas: 100
+          com: ['$core_x', '$core_y', 0]
+      shp:
+        - Box:  # parachute
+          pos: ['$parachute_box_x', '$parachute_box_y', 0]
+          hsz: ['!*':['$parachute_box_w', 0.5], '!*':['$parachute_box_h', 0.5], 2000]
+        - Box:  # sparrow
+          hsz: ['!*':['$width', 0.5], '!*':['$height', 0.5], 2000]

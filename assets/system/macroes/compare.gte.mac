@@ -1,0 +1,41 @@
+MacroFormat:
+  full_name: 'Compare.gte'
+  short_name: 'gte'
+  aliases: ['>=']
+  formats:
+    - SequenceFormat:
+      min_count: 2
+      max_count: 2
+      elements:
+        - ElementFormat:
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'number'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.add(content);
+                '''
+    - SequenceFormat:
+      min_count: 2
+      max_count: 2
+      elements:
+        - ElementFormat:
+          formats:
+            - ValueFormat:
+              type: 'Value'
+              sub_type: 'string'
+              on_load:
+                '''{(Macro* result, ContentHandle content)
+                  result->params.add(content);
+                '''
+
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+      Var left  = mac_params.get(0)->asVar();
+      Var right = mac_params.get(1)->asVar();
+
+      return FunTree::allocate<Value>(left >= right, content);
+    '''

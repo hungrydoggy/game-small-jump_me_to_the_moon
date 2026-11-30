@@ -1,0 +1,8 @@
+Sequence:
+  chl:
+    - AlphaTo:
+      dur: 0.5
+      val: 0
+      itp: 'EASE_IN_QUAD'
+    - SetActive:
+      val: false

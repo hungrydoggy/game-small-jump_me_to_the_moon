@@ -1,0 +1,156 @@
+ObjectFormat:
+  full_name: 'View'
+  groups: ['ViewGroup']
+  include_part:
+    '''{
+      #include <inttypes.h>
+
+      #include <common/render/fill_render_data_context.h>
+      #include <common/form_types.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <def/view/view_def_header.h>
+      #include <fun_tree/code_set_registry.h>
+    '''
+  result_class: 'ViewDefHeader'
+  attributes:
+    - AttributeFormat:
+      full_name: 'mesh_path'
+      short_name: 'msh'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ViewDefHeader* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+              RelStringOp::set(
+                  &result->mesh_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'textures'
+      short_name: 'tex'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(ViewDefHeader* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->textures,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+                for (uint32_t ti=0; ti<result->textures.len; ++ti)
+                  new (&result->textures[ti]) TextureDef();
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(ViewDefHeader* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+                        auto v_str = content->resolveFilePath(content->asValue<string>());
+                        RelStringOp::set(
+                            &result->textures[idx].texture_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+                        );
+                    '''
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'Texture'
+                  on_load:
+                    '''{(FormatContext* ctx, ViewDefHeader* result, NodeHandle node, ContentHandle content, uint32_t idx)
+                      return ctx->loadSubNode(&result->textures[idx], node, content);
+                    '''
+    - AttributeFormat:
+      full_name: 'samplers'
+      short_name: 'sam'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(ViewDefHeader* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->samplers,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'Sampler'
+                  on_load:
+                    '''{(FormatContext* ctx, ViewDefHeader* result, NodeHandle node, ContentHandle content, uint32_t idx)
+                      return ctx->loadSubNode(&result->samplers[idx], node, content);
+                    '''
+    - AttributeFormat:
+      full_name: 'material'
+      short_name: 'mat'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ViewDefHeader* result, ContentHandle content)
+              result->material_hash = hashString64(content->asValue<string>().c_str());
+            '''
+    - AttributeFormat:
+      full_name: 'max_render_data_count'
+      short_name: 'rdc'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(ViewDefHeader* result, ContentHandle content)
+              result->max_render_data_count = content->asValue<uint16_t>();
+            '''
+    - AttributeFormat:
+      full_name: 'on_fill_render_data'
+      is_essential: false
+      formats:
+        - CodeFormat:
+          return_type: 'void'
+          parameters:
+            -
+              type: 'FillRenderDataObject*'
+              name: 'obj'
+            -
+              type: 'FillRenderDataContext*'
+              name: 'ctx'
+          on_load:
+            '''{(ViewDefHeader* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              auto path_hash = code->file_path_hash();
+              auto index     = code->index();
+
+              auto params_type = CodeSetRegistry::getCodeFormType(path_hash, index);
+              if (var::getTypeId<OnFillRenderDataFunc_FuncForm>() != params_type) {
+                FT_CNT_LOG_ERROR(content, "params doesn't match --- %" PRIu64, path_hash);
+                return false;
+              }
+
+              auto func = (OnFillRenderDataFunc)CodeSetRegistry::getCode(path_hash, index);
+              if (func == nullptr) {
+                FT_CNT_LOG_ERROR(content, "func is nullptr --- %" PRIu64", %u", path_hash, index);
+                return false;
+              }
+
+              result->on_fill_render_data = func;
+            '''

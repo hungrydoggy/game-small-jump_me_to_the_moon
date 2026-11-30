@@ -1,0 +1,7 @@
+Font:
+  pth: 'ttfs/noto_sans/kr/6_bold.ttf'
+  rss: 24
+  pxr: 16
+  spc: 2
+  chr:
+    "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ/'!"

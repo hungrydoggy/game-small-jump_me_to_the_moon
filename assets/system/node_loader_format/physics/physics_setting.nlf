@@ -1,0 +1,98 @@
+ObjectFormat:
+  full_name: 'PhysicsSetting'
+  include_part:
+    '''{
+      #include <common/op/ecs_array.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <def/physics/physics_setting_def.h>
+    '''
+  result_class: 'PhysicsSettingDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'layers'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(PhysicsSettingDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->layers,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          post_new_child:
+            '''{(PhysicsSettingDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              // check duplicated
+              auto& last = result->layers[idx];
+              for (uint32_t li=0; li<idx; ++li) {
+                if (strcmp(result->layers[li].name.ptr.get(), last.name.ptr.get()) == 0) {
+                  FT_CNT_LOG_ERROR(content, "layer '%s' is duplicated", last.name.ptr.get());
+                  return false;
+                }
+              }
+
+              if (idx == content.cast<Sequence>()->size() - 1) {
+                ecs::ScopedMarker scoped((ecs::StackAllocator*)ctx->stack_allocator);
+
+                // check collides_with
+                ecs::Array<StringHash64> layer_name_hashes;
+                ecs::ArrayOp::createArray(&layer_name_hashes, (ecs::StackAllocator*)ctx->stack_allocator, idx + 1);
+                for (uint32_t li=0; li<=idx; ++li)
+                  layer_name_hashes[li] = hashString64(result->layers[li].name.ptr.get());
+
+                for (uint32_t li=0; li<=idx; ++li) {
+                  auto& collides_with = result->layers[li].collides_with;
+                  for (uint32_t ci=0; ci<collides_with.len; ++ci) {
+                    auto coll_hash = hashString64(collides_with[ci].ptr.get());
+                    bool found = false;
+                    for (uint32_t hi=0; hi<layer_name_hashes.len; ++hi) {
+                      if (layer_name_hashes[hi] == coll_hash) {
+                        found = true;
+                        break;
+                      }
+                    }
+                    if (found == false) {
+                      FT_CNT_LOG_ERROR(
+                          content.cast<Sequence>()->get(li),
+                          "unknown layer_name '%s' in collides_with",
+                          collides_with[ci].ptr.get()
+                      );
+                      return false;
+                    }
+                  }
+                }
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'PhysicsLayer'
+                  on_load:
+                    '''{(
+                          PhysicsSettingDef* result,
+                          FormatContext* ctx,
+                          NodeHandle node,
+                          ContentHandle content,
+                          uint32_t idx,
+                        )
+                      return ctx->loadSubNode(&result->layers[idx], node, content);
+                    '''
+    - AttributeFormat:
+      full_name: 'temp_allocator_size_mb'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsSettingDef* result, ContentHandle content)
+              result->temp_allocator_size_mb = content->asValue<uint32_t>();
+            '''

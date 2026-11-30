@@ -1,0 +1,18 @@
+SequenceFormat:
+  include_part:
+    '''{
+      #include <common/core/color.h>
+    '''
+  result_class: 'Color'
+  min_count: 4
+  max_count: 4
+  elements:
+    - ElementFormat:
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(Color* result, ContentHandle content, uint32_t idx)
+              (*result)[idx] = content->asValue<float>();
+            '''

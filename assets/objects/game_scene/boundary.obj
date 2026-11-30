@@ -1,0 +1,216 @@
+Obj:
+  include_part:
+    '''{
+      #include <content/physics/body.h>
+      #include <content/object.h>
+    '''
+  ref:
+    'img_w': 20
+  chl:
+    - Obj:
+      nam: 'top'
+      fnc:
+        '%onBodyContact':
+          '''{(Object* self, Object* opposite, PhysicsCollisionEvent* event, PhysicsContactPoint* contact_points)
+            if (opposite->name() == "ball") {
+              self->sendMessage(opposite, "~scaleSpeed", 1.1f);
+              return;
+            }
+          '''
+      pos: [0, '!+':['$half_game_height', '!*':['$img_w', -0.5]], -10]
+      vie:
+        Image:
+          tex: 'textures/boundary.png'
+          siz: ['$game_width', '$img_w']
+          pvt: [0.5, 0.5]
+          mat: 'TRANSPARENT'
+          sam:
+            Sampler:
+              wrs: 'MIRROR_REPEAT'
+              wrt: 'MIRROR_REPEAT'
+      bdy:
+        Body:
+          mot: 'STATIC'
+          lyr: 'GROUND'
+          res: 1
+      shp:
+        - Box:
+          hsz: ['$half_game_width', '!*':['$img_w', 0.5], 1000]
+    - Obj:
+      nam: 'left'
+      pos: ['!-':['!*':['$img_w', 0.5], '$half_game_width'], 0, -10]
+      col: [0, 1, 0, 1]
+      bdy:
+        Body:
+          mot: 'STATIC'
+          lyr: 'GROUND'
+          res: 1
+      shp:
+        - Box:
+          hsz: ['!*':['$img_w', 0.5], '$half_game_height', 1000]
+      chl:
+        - Obj:
+          rot: [0, 0, 90]
+          vie:
+            Image:
+              tex: 'textures/boundary.png'
+              siz: ['$game_height', '$img_w']
+              pvt: [0.5, 0.5]
+              mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'right'
+      pos: ['!+':['$half_game_width', '!*':['$img_w', -0.5]], 0, -10]
+      col: [0, 1, 0, 1]
+      bdy:
+        Body:
+          mot: 'STATIC'
+          lyr: 'GROUND'
+          res: 1
+      shp:
+        - Box:
+          hsz: ['!*':['$img_w', 0.5], '$half_game_height', 1000]
+      chl:
+        - Obj:
+          rot: [0, 0, -90]
+          vie:
+            Image:
+              tex: 'textures/boundary.png'
+              siz: ['$game_height', '$img_w']
+              pvt: [0.5, 0.5]
+              mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'top_vines'
+      ref:
+        'vine_h': {'!*':['$img_w', 1.5]}
+        'vine_w': {'!/':['!*':['$vine_h', 369.0], 139.0]}
+      pos: [0, '$half_game_height', -9]
+      chl:
+        '!seq.concat':
+          -
+            - Obj:
+              nam: 'left_top'
+              pos: ['!-':'$half_game_width', 0, 3]
+              vie:
+                Image:
+                  tex: 'textures/vine.2.png'
+                  siz: [0, '$vine_h']
+                  pvt: [0.15, 1]
+                  mat: 'TRANSPARENT'
+            - Obj:
+              nam: 'right_top'
+              pos: ['$half_game_width', 0, 3]
+              vie:
+                Image:
+                  tex: 'textures/vine.1.png'
+                  siz: [0, '$vine_h']
+                  pvt: [0.85, 1]
+                  mat: 'TRANSPARENT'
+          - '!seq.map':
+            src: {'!seq.intSeq':{end:'=(int)math::ceil(RefVar("game_width").as<float>() / (RefVar("vine_w").as<float>() * 1.5f))'}}
+            nod:
+              Obj:
+                pos: ['=-RefVar("half_game_width") + RefVar("i") * RefVar("vine_w") * 1.5f', 0, '!rand.draw':[0, 2]]
+                vie:
+                  Image:
+                    tex: 'textures/vine.0.png'
+                    siz: ['$vine_w', '$vine_h']
+                    pvt: [0, 1]
+                    mat: 'TRANSPARENT'
+          - '!seq.map':
+            src: {'!seq.intSeq':{end:'=(int)math::ceil(RefVar("game_width").as<float>() / (RefVar("vine_w").as<float>() * 1.5f))'}}
+            nod:
+              Obj:
+                pos: ['=-RefVar("half_game_width") + (RefVar("i") + 0.55f) * RefVar("vine_w") * 1.5f', 0, '!rand.draw':[0, 2]]
+                scl: [-1, 1, 1]
+                vie:
+                  Image:
+                    tex: 'textures/vine.0.png'
+                    siz: ['$vine_w', '$vine_h']
+                    pvt: [1, 1]
+                    mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'left_vines'
+      ref:
+        'vine_h': {'!*':['$img_w', 1.5]}
+        'vine_w': {'!/':['!*':['$vine_h', 369.0], 139.0]}
+      pos: ['!-':'$half_game_width', 0, -9]
+      rot: [0, 0, 90]
+      chl:
+        '!seq.concat':
+          -
+            - Obj:
+              nam: 'left_top'
+              pos: ['!-':'$half_game_height', 0, 3]
+              scl: [-1, 1, 1]
+              vie:
+                Image:
+                  tex: 'textures/vine.1.png'
+                  siz: [0, '$vine_h']
+                  pvt: [0.85, 1]
+                  mat: 'TRANSPARENT'
+          - '!seq.map':
+            src: {'!seq.intSeq':{end:'=(int)math::ceil(RefVar("game_height").as<float>() / (RefVar("vine_w").as<float>() * 1.5f))'}}
+            nod:
+              Obj:
+                pos: ['=-RefVar("half_game_height") + RefVar("i") * RefVar("vine_w") * 1.5f', 0, '!rand.draw':[0, 2]]
+                vie:
+                  Image:
+                    tex: 'textures/vine.0.png'
+                    siz: ['$vine_w', '$vine_h']
+                    pvt: [0, 1]
+                    mat: 'TRANSPARENT'
+          - '!seq.map':
+            src: {'!seq.intSeq':{end:'=(int)math::ceil(RefVar("game_height").as<float>() / (RefVar("vine_w").as<float>() * 1.5f))'}}
+            nod:
+              Obj:
+                pos: ['=-RefVar("half_game_height") + (RefVar("i") + 0.55f) * RefVar("vine_w") * 1.5f', 0, '!rand.draw':[0, 2]]
+                scl: [-1, 1, 1]
+                vie:
+                  Image:
+                    tex: 'textures/vine.0.png'
+                    siz: ['$vine_w', '$vine_h']
+                    pvt: [1, 1]
+                    mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'right_vines'
+      ref:
+        'vine_h': {'!*':['$img_w', 1.5]}
+        'vine_w': {'!/':['!*':['$vine_h', 369.0], 139.0]}
+      pos: ['$half_game_width', 0, -9]
+      rot: [0, 0, -90]
+      chl:
+        '!seq.concat':
+          -
+            - Obj:
+              nam: 'right_top'
+              pos: ['$half_game_height', 0, 3]
+              scl: [-1, 1, 1]
+              vie:
+                Image:
+                  tex: 'textures/vine.2.png'
+                  siz: [0, '$vine_h']
+                  pvt: [0.15, 1]
+                  mat: 'TRANSPARENT'
+          - '!seq.map':
+            src: {'!seq.intSeq':{end:'=(int)math::ceil(RefVar("game_height").as<float>() / (RefVar("vine_w").as<float>() * 1.5f))'}}
+            nod:
+              Obj:
+                pos: ['=-RefVar("half_game_height") + RefVar("i") * RefVar("vine_w") * 1.5f', 0, '!rand.draw':[0, 2]]
+                vie:
+                  Image:
+                    tex: 'textures/vine.0.png'
+                    siz: ['$vine_w', '$vine_h']
+                    pvt: [0, 1]
+                    mat: 'TRANSPARENT'
+          - '!seq.map':
+            src: {'!seq.intSeq':{end:'=(int)math::ceil(RefVar("game_height").as<float>() / (RefVar("vine_w").as<float>() * 1.5f))'}}
+            nod:
+              Obj:
+                pos: ['=-RefVar("half_game_height") + (RefVar("i") + 0.55f) * RefVar("vine_w") * 1.5f', 0, '!rand.draw':[0, 2]]
+                scl: [-1, 1, 1]
+                vie:
+                  Image:
+                    tex: 'textures/vine.0.png'
+                    siz: ['$vine_w', '$vine_h']
+                    pvt: [1, 1]
+                    mat: 'TRANSPARENT'

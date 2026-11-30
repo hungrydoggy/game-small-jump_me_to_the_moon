@@ -1,0 +1,35 @@
+'@./shape_header.nlf':
+  full_name: 'PhysicsCylinderShape'
+  short_name: 'CylinderShape'
+  aliases: ['Cylinder']
+  groups: ['PhysicsShapeGroup']
+  include_part:
+    '''{
+      #include <def/physics/shape/cylinder_def.h>
+    '''
+  result_class: 'PhysicsCylinderShapeDef'
+  attributes+:
+    - AttributeFormat:
+      full_name: 'half_height'
+      short_name: 'hhi'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsCylinderShapeDef* result, FormatContext* ctx, ContentHandle content)
+              result->half_height = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'radius'
+      short_name: 'rad'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsCylinderShapeDef* result, FormatContext* ctx, ContentHandle content)
+              result->radius = content->asValue<float>();
+            '''

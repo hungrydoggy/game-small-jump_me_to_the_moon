@@ -1,0 +1,129 @@
+ObjectFormat:
+  full_name: 'SpriteCell'
+  short_name: 'Cell'
+  include_part:
+    '''{
+      #include <def/op/rel_string.h>
+      #include <def/view/sprite_cell_def.h>
+    '''
+  result_class: 'SpriteCellDef'
+  pre_node_load:
+    '''{(SpriteCellDef* result)
+      result->sampler.mag_filter = GpuFilterMode::NONE;
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'duration'
+      short_name: 'dur'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(SpriteCellDef* result, ContentHandle content)
+              result->duration_frm = content->asValue<uint16_t>();
+            '''
+    - AttributeFormat:
+      full_name: 'texture'
+      short_name: 'tex'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(SpriteCellDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+              RelStringOp::set(
+                  &result->texture.texture_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Texture'
+          on_load:
+            '''{(SpriteCellDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->texture, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'sampler'
+      short_name: 'sam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(SpriteCellDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content, uint32_t idx)
+              return ctx->loadSubNode(&result->sampler, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'image_size'
+      short_name: 'siz'
+      aliases: ['img_siz']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(SpriteCellDef* result, ContentHandle content, uint32_t idx)
+                      result->image_size[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'image_region'
+      short_name: 'reg'
+      aliases: ['img_reg']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 4
+          max_count: 4
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(SpriteCellDef* result, ContentHandle content, uint32_t idx)
+                      result->image_region[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'pivot'
+      short_name: 'pvt'
+      aliases: ['piv']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(SpriteCellDef* result, ContentHandle content, uint32_t idx)
+                      result->pivot[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'material'
+      short_name: 'mat'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(SpriteCellDef* result, ContentHandle content)
+              result->material_hash = hashString64(content->asValue<string>().c_str());
+            '''

@@ -1,0 +1,58 @@
+MacroFormat:
+  full_name: 'Color.fromCode'
+  short_name: 'color.code'
+  aliases: ['col.cod']
+  include_part:
+    '''{
+      #include <sstream>
+    '''
+  formats:
+    - ValueFormat:
+      type: 'Value'
+      sub_type: 'string'
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+
+      // get color_code_str
+      auto color_code_str = mac_params.get(0)->asValue<string>();
+      {
+        if (color_code_str.size() != 6 && color_code_str.size() != 8) {
+          FT_CNT_LOG_ERROR(content, "value of !Color.fromCode must be a string sized 6 or 8");
+          return nullptr;
+        }
+
+        if (color_code_str.size() == 6)
+          color_code_str += "FF";
+      }
+
+
+      // make color_code
+      uint32_t color_code;
+      {
+        std::stringstream ss;
+        ss << std::hex << color_code_str;
+        ss >> color_code;
+      }
+
+
+      // make result
+      auto r = ((color_code >> 24) & 0xff) / 255.f;
+      auto g = ((color_code >> 16) & 0xff) / 255.f;
+      auto b = ((color_code >>  8) & 0xff) / 255.f;
+      auto a = ((color_code >>  0) & 0xff) / 255.f;
+
+      auto seq = FunTree::allocate<Sequence>(content);
+      seq->add(FunTree::allocate<Value>(Var(r), content));
+      seq->add(FunTree::allocate<Value>(Var(g), content));
+      seq->add(FunTree::allocate<Value>(Var(b), content));
+      seq->add(FunTree::allocate<Value>(Var(a), content));
+
+      return seq;
+    '''

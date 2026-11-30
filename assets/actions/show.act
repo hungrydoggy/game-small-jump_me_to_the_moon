@@ -1,0 +1,11 @@
+Sequence:
+  ref:
+    'dst_alpha': {'$dst_alpha': 1}
+  chl:
+    - AlphaTo:
+      dur: 0
+      val: 0
+    - AlphaTo:
+      dur: 0.5
+      val: '$dst_alpha'
+      itp: 'EASE_OUT_QUAD'

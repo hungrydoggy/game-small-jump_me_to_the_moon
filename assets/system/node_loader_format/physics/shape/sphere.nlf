@@ -1,0 +1,23 @@
+'@./shape_header.nlf':
+  full_name: 'PhysicsSphereShape'
+  short_name: 'SphereShape'
+  aliases: ['Sphere']
+  groups: ['PhysicsShapeGroup']
+  include_part:
+    '''{
+      #include <def/physics/shape/sphere_def.h>
+    '''
+  result_class: 'PhysicsSphereShapeDef'
+  attributes+:
+    - AttributeFormat:
+      full_name: 'radius'
+      short_name: 'rad'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PhysicsSphereShapeDef* result, FormatContext* ctx, ContentHandle content)
+              result->radius = content->asValue<float>();
+            '''

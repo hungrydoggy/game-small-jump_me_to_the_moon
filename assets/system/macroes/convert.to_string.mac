@@ -1,0 +1,41 @@
+MacroFormat:
+  full_name: 'Convert.toString'
+  short_name: 'conv.toString'
+  aliases: ['toString', 'toStr']
+  include_part: '{#include <common/core/util.h>'
+  formats:
+    - ValueFormat:
+      type: 'Value'
+      sub_type: 'number'
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+    - ValueFormat:
+      type: 'Value'
+      sub_type: 'string'
+      on_load:
+        '''{(Macro* result, ContentHandle content)
+          result->params.set(0, content);
+        '''
+  on_call:
+    '''{(ContentHandle content, Macro* self)
+
+      auto& mac_params = self->params;
+
+      auto v = mac_params.get(0)->asVar();
+
+      if (v.isString())
+        return FunTree::allocate<Value>(v.as<string>(), content);
+
+      if (v.isIntegerNum())
+        return FunTree::allocate<Value>(std::to_string(v.as<int64_t>()), content);
+
+      if (v.isFloatPointNum())
+        return FunTree::allocate<Value>(std::to_string(v.as<double>()), content);
+
+      FT_CNT_LOG_ERROR(content, "you cannot be here");
+      return nullptr;
+    '''
+
+

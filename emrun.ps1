@@ -1,0 +1,1 @@
+emrun --no_browser --port 8080 build\wasm\wasm32\release\runner.html

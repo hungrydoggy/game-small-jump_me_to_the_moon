@@ -1,0 +1,181 @@
+ObjectFormat:
+  full_name: 'SpriteView'
+  short_name: 'Sprite'
+  groups: ['ViewGroup']
+  include_part:
+    '''{
+      #include <common/op/horizontal_align.h>
+      #include <common/op/vertical_align.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <def/view/sprite_view_def.h>
+      #include <fun_tree/tree.h>
+    '''
+  result_class: 'SpriteViewDef'
+  post_node_load:
+    '''{(SpriteViewDef* result, LoaderContext* ctx, Node* node)
+
+      // mesh
+      auto img_msh = "system/meshes/image_view_square.msh";
+      RelStringOp::set(
+          &result->header.mesh_path, (ecs::StackAllocator*)ctx->stack_allocator, img_msh, strlen(img_msh)
+      );
+
+
+      // sampler
+      if (result->header.samplers.len <= 0) {
+        RelArrayOp::createArray(
+            &result->header.samplers,
+            (ecs::StackAllocator*)ctx->stack_allocator,
+            1
+        );
+        new (&result->header.samplers[0]) SamplerDef();
+      }
+
+
+      // validation texture
+      bool need_default_texture = false;
+      for (uint32_t ci=0; ci<result->cells.len; ++ci) {
+        if (result->cells[ci].texture.texture_path.len <= 0) {
+          need_default_texture = true;
+          break;
+        }
+      }
+
+      if (need_default_texture == true && result->header.textures.len <= 0) {
+        LOG_ERROR("need default texture --- %s", node->tree()->name().c_str());
+        return false;
+      }
+
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'texture'
+      short_name: 'tex'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(SpriteViewDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+
+              if (result->header.textures.len <= 0) {
+                RelArrayOp::createArray(
+                    &result->header.textures,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    1
+                );
+              }
+              RelStringOp::set(
+                  &result->header.textures[0].texture_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Texture'
+          on_load:
+            '''{(SpriteViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              if (result->header.textures.len <= 0) {
+                RelArrayOp::createArray(
+                    &result->header.textures,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    1
+                );
+              }
+              return ctx->loadSubNode(&result->header.textures[0], node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'sampler'
+      short_name: 'sam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(SpriteViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content, uint32_t idx)
+              if (result->header.samplers.len <= 0) {
+                RelArrayOp::createArray(
+                    &result->header.samplers,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    1
+                );
+              }
+              return ctx->loadSubNode(&result->header.samplers[0], node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'material'
+      short_name: 'mat'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(SpriteViewDef* result, ContentHandle content)
+              result->header.material_hash = hashString64(content->asValue<string>().c_str());
+            '''
+    - AttributeFormat:
+      full_name: 'repeat_count'
+      short_name: 'rpt'
+      aliases: ['repeat']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(SpriteViewDef* result, ContentHandle content)
+              result->repeat_count = content->asValue<uint16_t>();
+            '''
+    - AttributeFormat:
+      full_name: 'start_repeat_idx'
+      short_name: 'sri'
+      aliases: ['sta', 'idx']
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(SpriteViewDef* result, ContentHandle content)
+              result->start_repeat_idx = content->asValue<uint16_t>();
+            '''
+    - AttributeFormat:
+      full_name: 'cells'
+      short_name: 'cel'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 1
+          max_count: 0
+          pre_new_child:
+            '''{(SpriteViewDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->cells,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+                for (uint32_t ci=0; ci<result->cells.len; ++ci)
+                  new (&result->cells[ci]) SpriteCellDef();
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'SpriteCell'
+                  on_load:
+                    '''{(
+                          SpriteViewDef* result,
+                          FormatContext* ctx,
+                          NodeHandle node,
+                          ContentHandle content,
+                          uint32_t idx,
+                        )
+                      return ctx->loadSubNode(&result->cells[idx], node, content);
+                    '''

@@ -1,0 +1,398 @@
+ObjectFormat:
+  full_name: 'Object'
+  short_name: 'Obj'
+  include_part:
+    '''{
+      #include <glm/glm.hpp>
+      #include <glm/gtc/quaternion.hpp>
+
+      #include <math.h>
+
+      #include <common/core/assert.h>
+      #include <common/form_types.h>
+      #include <def/core/def_util.h>
+      #include <def/object/object_def.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <fun_tree/code_set_registry.h>
+    '''
+  result_class: 'ObjectDef'
+  pre_node_load:
+    '''{(ObjectDef* result)
+        result->on_update_func = nullptr;
+    '''
+  post_node_load:
+    '''{(ObjectDef* result, LoaderContext* ctx, Node* node)
+
+      // data_map
+      LOAD_DATA_MAP_KV_PAIRS(result->data_map_kv_pairs);
+
+      // func_map
+      LOAD_FUNC_MAP_KV_PAIRS(result->func_map_kv_pairs);
+
+
+      // reserved functions
+      LOAD_RESERVED_FUNC(on_post_load_func       , onPostLoad       , OnPostLoadFunc<Object>, OnPostLoadFunc_FuncForm<Object>)
+      LOAD_RESERVED_FUNC(on_update_func          , onUpdate         , OnUpdateFunc  <Object>, OnUpdateFunc_FuncForm  <Object>)
+      LOAD_RESERVED_FUNC(on_body_contact_func    , onBodyContact    , OnBodyContactFunc     , OnBodyContactFunc_FuncForm     )
+      LOAD_RESERVED_FUNC(on_pointer_pressed_func , onPointerPressed , OnPointerPressedFunc  , OnPointerPressedFunc_FuncForm  )
+      LOAD_RESERVED_FUNC(on_pointer_released_func, onPointerReleased, OnPointerReleasedFunc , OnPointerReleasedFunc_FuncForm )
+      LOAD_RESERVED_FUNC(on_pointer_move_func    , onPointerMove    , OnPointerMoveFunc     , OnPointerMoveFunc_FuncForm     )
+      LOAD_RESERVED_FUNC(on_pointer_wheel_func   , onPointerWheel   , OnPointerWheelFunc    , OnPointerWheelFunc_FuncForm    )
+
+
+      // message receiver validation
+      for (auto& itr : node->func_map_info()) {
+        auto& name = itr.first;
+        if (name[0] != '~')
+          continue;
+
+        auto code = itr.second.get();
+        VALIDATION_MESSAGE_RECEIVER(node, code, Object, name.c_str(), return false;);
+      }
+
+
+      result->is_tree_root = node->object()->is_tree_root();
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'is_active'
+      short_name: 'atv'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(ObjectDef* result, FormatContext* ctx, ContentHandle content)
+              result->is_active = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'name'
+      short_name: 'nam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ObjectDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(
+                  &result->name, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'graphics_task_name'
+      short_name: 'gtn'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ObjectDef* result, ContentHandle content)
+              result->graphics_task_name_hash = hashString64(content->asValue<string>().c_str());
+            '''
+    - AttributeFormat:
+      full_name: 'position'
+      short_name: 'pos'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 3
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(ObjectDef* result, ContentHandle content, uint32_t idx)
+                      result->position[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'rotation'
+      short_name: 'rot'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 4
+          post_new_child:
+            '''{(ObjectDef* result, ContentHandle content, uint32_t idx)
+              if (idx == 2 && content.cast<Sequence>()->size() == 3) {
+                glm::quat qv =
+                    glm::normalize(
+                      glm::quat(
+                        glm::vec3{
+                          glm::radians(result->rotation[0]),
+                          glm::radians(result->rotation[1]),
+                          glm::radians(result->rotation[2]),
+                        }
+                      )
+                    );
+                result->rotation[0] = qv.x;
+                result->rotation[1] = qv.y;
+                result->rotation[2] = qv.z;
+                result->rotation[3] = qv.w;
+              }
+
+              return true;
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(ObjectDef* result, ContentHandle content, uint32_t idx)
+                      result->rotation[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'scale'
+      short_name: 'scl'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 3
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(ObjectDef* result, ContentHandle content, uint32_t idx)
+                      result->scale[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'color'
+      short_name: 'col'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 3
+          max_count: 4
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(ObjectDef* result, ContentHandle content, uint32_t idx)
+                      result->color[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'finite_state_machine'
+      short_name: 'fsm'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'FiniteStateMachine'
+          on_load:
+            '''{(
+                  FormatContext* ctx,
+                  ObjectDef* result,
+                  NodeHandle node,
+                  ContentHandle content,
+                )
+              auto fsm =
+                  ecs::StackAllocatorOp::push(
+                    (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                  );
+              ctx->callResultDefaultCtor(fsm, node, content);
+              result->fsm.setOffset(fsm);
+              return ctx->loadSubNode(result->fsm.get(), node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'action_map'
+      short_name: 'acm'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'ActionMap'
+          on_load:
+            '''{(
+                  FormatContext* ctx,
+                  ObjectDef* result,
+                  NodeHandle node,
+                  ContentHandle content,
+                )
+              auto acm =
+                  ecs::StackAllocatorOp::push(
+                    (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                  );
+              ctx->callResultDefaultCtor(acm, node, content);
+              result->action_map.setOffset(acm);
+              return ctx->loadSubNode(result->action_map.get(), node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'body'
+      short_name: 'bdy'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'PhysicsBody'
+          on_load:
+            '''{(
+                  FormatContext* ctx,
+                  ObjectDef* result,
+                  NodeHandle node,
+                  ContentHandle content,
+                )
+              auto body =
+                  ecs::StackAllocatorOp::push(
+                    (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                  );
+              ctx->callResultDefaultCtor(body, node, content);
+              result->body.setOffset(body);
+              return ctx->loadSubNode(result->body.get(), node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'shapes'
+      short_name: 'shp'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(ObjectDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->shapes,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'PhysicsShapeGroup'
+                  on_load:
+                    '''{(
+                          ObjectDef* result,
+                          FormatContext* ctx,
+                          NodeHandle node,
+                          ContentHandle content,
+                          uint32_t idx,
+                        )
+                      auto shape =
+                          ecs::StackAllocatorOp::push(
+                            (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                          );
+                      ctx->callResultDefaultCtor(shape, node, content);
+                      result->shapes[idx].setOffset(shape);
+                      return ctx->loadSubNode(result->shapes[idx].get(), node, content);
+                    '''
+    - AttributeFormat:
+      full_name: 'view'
+      short_name: 'vie'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'ViewGroup'
+          on_load:
+            '''{(
+                  FormatContext* ctx,
+                  ObjectDef* result,
+                  NodeHandle node,
+                  ContentHandle content,
+                )
+              auto view =
+                  ecs::StackAllocatorOp::push(
+                    (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                  );
+              ctx->callResultDefaultCtor(view, node, content);
+              result->view.setOffset(view);
+              return ctx->loadSubNode(result->view.get(), node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'traits'
+      short_name: 'trt'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          result_class: 'TraitDefHeader'
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(ObjectDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->traits,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'TraitGroup'
+                  on_load:
+                    '''{(
+                          ObjectDef* result,
+                          FormatContext* ctx,
+                          NodeHandle node,
+                          ContentHandle content,
+                          uint32_t idx,
+                        )
+                      auto trait =
+                          ecs::StackAllocatorOp::push(
+                            (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                          );
+                      ctx->callResultDefaultCtor(trait, node, content);
+                      result->traits[idx].setOffset(trait);
+                      return ctx->loadSubNode(result->traits[idx].get(), node, content);
+                    '''
+
+    - AttributeFormat:
+      full_name: 'children'
+      short_name: 'chl'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          result_class: 'ObjectDef'
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(ObjectDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->children,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'Object'
+                  on_load:
+                    '''{(
+                          ObjectDef* result,
+                          FormatContext* ctx,
+                          NodeHandle node,
+                          ContentHandle content,
+                          uint32_t idx,
+                        )
+                      return ctx->loadSubNode(&result->children[idx], node, content);
+                    '''

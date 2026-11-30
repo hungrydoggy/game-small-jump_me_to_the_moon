@@ -1,0 +1,59 @@
+ObjectFormat:
+  full_name: 'SetTargetRoot'
+  groups: ['ActionGroup']
+  include_part:
+    '''{
+      #include <def/action/set_target_root_def.h>
+      #include <def/op/rel_string.h>
+    '''
+  result_class: 'SetTargetRootActionDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'target_path'
+      short_name: 'tar'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(SetTargetRootActionDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(&result->target_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length());
+            '''
+    - AttributeFormat:
+      full_name: 'child'
+      short_name: 'chl'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'ActionGroup'
+          on_load:
+            '''{(
+                  SetTargetRootActionDef* result,
+                  FormatContext* ctx,
+                  NodeHandle node,
+                  ContentHandle content,
+                  uint32_t idx,
+                )
+              auto action_def =
+                  ecs::StackAllocatorOp::push(
+                    (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                  );
+              ctx->callResultDefaultCtor(action_def, node, content);
+              result->child.setOffset(action_def);
+              return ctx->loadSubNode(result->child.get(), node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'is_relative'
+      short_name: 'rel'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(SetTargetRootActionDef* result, FormatContext* ctx, ContentHandle content)
+              result->is_relative = content->asValue<bool>();
+            '''

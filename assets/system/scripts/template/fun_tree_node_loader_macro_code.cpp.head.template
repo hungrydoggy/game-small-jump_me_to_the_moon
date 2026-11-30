@@ -1,0 +1,100 @@
+%$guard_head$%
+
+#include "./%$path_head$%.h"
+
+#include <fun_tree/core/var.h>
+#include <fun_tree/code_set_registry.h>
+#include <fun_tree/fun_tree_contents.h>
+#include <fun_tree/fun_tree_formats.h>
+#include <fun_tree/fun_tree.h>
+#include <fun_tree/node.h>
+
+%$include_part$%
+
+
+%$neck_part$%
+
+
+
+namespace fun_gate {
+
+
+using namespace fun_tree;
+using namespace fun_tree::node_loader_format;
+
+using std::make_shared;
+
+
+%$code_part$%
+
+
+MacroLoader* get_%$class_name$% () {
+    static %$class_name$% loader;
+    return &loader;
+}
+
+
+string const& %$class_name$%::result_class () const {
+    static string cls = "Macro";
+    return cls;
+}
+
+
+vector<string> const& %$class_name$%::names () const {
+    static vector<string> stt_names {%$loader_names$%};
+    return stt_names;
+}
+
+
+vector<string> const& %$class_name$%::groups () const {
+    static vector<string> stt_groups;
+    return stt_groups;
+}
+
+
+uint32_t %$class_name$%::result_class_bytes () const {
+    return sizeof(Macro);
+}
+
+
+void %$class_name$%::callDefaultCtor (void* result) const {
+    new (result) Macro();
+}
+
+
+bool %$class_name$%::preEmbody (
+        FunTreeStackAllocator* stack_allocator,
+        NodeHandle const& node,
+        ContentHandle const& call_params,
+        EmbodyFunc embody_func
+) {
+    %$pre_embody_part$%
+}
+
+
+bool %$class_name$%::_preLoad (
+        LoaderContext& ctx,
+        NodeHandle const& node,
+        void* result
+) {
+    auto super_ok = fun_tree::MacroLoader::_preLoad(ctx, node, result);
+    if (super_ok == false)
+        return false;
+
+    %$pre_load_part$%
+}
+
+
+bool %$class_name$%::_postLoad (
+        LoaderContext& ctx,
+        NodeHandle const& node,
+        void* result
+) {
+    auto super_ok = fun_tree::MacroLoader::_postLoad(ctx, node, result);
+    if (super_ok == false)
+        return false;
+
+    %$post_load_part$%
+}
+
+

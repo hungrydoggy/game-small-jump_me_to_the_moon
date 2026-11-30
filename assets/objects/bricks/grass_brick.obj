@@ -1,0 +1,57 @@
+Object:
+  include_part:
+    '''{
+        #include <content/object.h>
+    '''
+  nam: 'grass_brick'
+  ref:
+    core_x : 16.0
+    core_y : 22.0
+    core_w : 410.0
+    core_h : 86.0
+    tex_w  : 443.0
+    tex_h  : 121.0
+
+    width : { '$width': 100 }
+    height: { '!/':['!*': ['$width', '$tex_h'], '$tex_w'] }
+    img_w_ratio: { '!/':['$tex_w', '$core_w'] }
+    img_h_ratio: { '!/':['$tex_h', '$core_h'] }
+    img_w: { '!*':['$width' , '$img_w_ratio'] }
+    img_h: { '!*':['$height', '$img_h_ratio'] }
+    img_pvt_x: { '!/': ['!+':['$core_x', '!*':['$core_w', 0.5]], '$tex_w'] }
+    img_pvt_y: { '!-': [1, '!/': ['!+':['$core_y', '!*':['$core_h', 0.5]], '$tex_h']] }
+  dat:
+    max_hp: 1
+    hp: 1
+  fnc:
+    '%onBodyContact':
+      '''{(Object* self, Object* opposite, PhysicsCollisionEvent* event, PhysicsContactPoint* contact_points)
+        if (opposite->name() == "ball") {
+          auto hp = self->data_map().get(hashString64("hp"), 1);
+          hp = math::max(0, hp - 1);
+          self->data_map().set(hashString64("hp"), hp);
+          if (hp <= 0)
+            self->is_active_self(false);
+        }
+      '''
+    '~reset':
+      '''{(Object* self)
+        self->is_active_self(true);
+        auto& data_map = self->data_map();
+        data_map.set(hashString64("hp"), data_map.get(hashString64("max_hp"), 1));
+      '''
+  vie:
+    Image:
+      tex: 'textures/grass_brick.png'
+      siz: ['$img_w', '$img_h']
+      pvt: ['$img_pvt_x', '$img_pvt_y']
+      mat: 'TRANSPARENT'
+  bdy:
+    Body:
+      mot: 'KINEMATIC'
+      lyr: 'BRICK'
+      fri: 0.0
+      res: 1.0
+  shp:
+    - Box:
+      hsz: ['!*':['$width', 0.5], '!*':['$height', 0.5], 1000]

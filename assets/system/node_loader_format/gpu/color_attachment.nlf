@@ -1,0 +1,224 @@
+ObjectFormat:
+  full_name: 'ColorAttachment'
+  groups: ['AttachmentGroup']
+  include_part:
+    '''{
+      #include <common/op/gpu_load_op.h>
+      #include <common/op/gpu_sample_count_bit.h>
+      #include <common/op/gpu_store_op.h>
+      #include <common/op/gpu_texture_format.h>
+      #include <common/op/gpu_texture_usage.h>
+      #include <def/gpu/attachment_def.h>
+      #include <def/op/rel_string.h>
+    '''
+  result_class: 'AttachmentDef'
+  pre_node_load:
+    '''{(AttachmentDef* result)
+
+      result->type = GpuAttachmentType::COLOR;
+
+      result->width                  = 0;
+      result->height                 = 0;
+      result->format                 = GpuTextureFormat::NONE;
+      result->samples                = GpuSampleCountBit::_1_BIT;
+      result->load_op                = GpuLoadOp::CLEAR;
+      result->store_op               = GpuStoreOp::STORE;
+      result->stencil_load_op        = GpuLoadOp::NONE;
+      result->stencil_store_op       = GpuStoreOp::NONE;
+      result->additional_usage_flags = 0;
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'name'
+      short_name: 'nam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(AttachmentDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(
+                  &result->name, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'width'
+      short_name: 'wid'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->width = content->asValue<uint32_t>();
+            '''
+    - AttributeFormat:
+      full_name: 'height'
+      short_name: 'hei'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->height = content->asValue<uint32_t>();
+            '''
+    - AttributeFormat:
+      full_name: 'format'
+      short_name: 'fmt'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->format = GpuTextureFormatOp::fromStr(content->asValue<string>());
+              if (result->format == GpuTextureFormat::NONE) {
+                FT_LOG_ERROR("invalid GpuTextureFormat --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'sample_count'
+      short_name: 'sam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->samples = GpuSampleCountBitOp::fromStr(content->asValue<string>());
+              if (result->samples == GpuSampleCountBit::NONE) {
+                FT_LOG_ERROR("invalid GpuSampleCountBit --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'load_op'
+      short_name: 'lop'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->load_op = GpuLoadOpOp::fromStr(content->asValue<string>());
+              if (result->load_op == GpuLoadOp::NONE) {
+                FT_LOG_ERROR("invalid GpuLoadOp --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'store_op'
+      short_name: 'sop'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->store_op = GpuStoreOpOp::fromStr(content->asValue<string>());
+              if (result->store_op == GpuStoreOp::NONE) {
+                FT_LOG_ERROR("invalid GpuStoreOp --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'stencil_load_op'
+      short_name: 'slo'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->stencil_load_op = GpuLoadOpOp::fromStr(content->asValue<string>());
+              if (result->stencil_load_op == GpuLoadOp::NONE) {
+                FT_LOG_ERROR("invalid GpuLoadOp --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'stencil_store_op'
+      short_name: 'sso'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->stencil_store_op = GpuStoreOpOp::fromStr(content->asValue<string>());
+              if (result->stencil_store_op == GpuStoreOp::NONE) {
+                FT_LOG_ERROR("invalid GpuStoreOp --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'additional_usage_flags'
+      short_name: 'usf'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count:  0
+          max_count: -1
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'string'
+                  on_load:
+                    '''{(AttachmentDef* result, ContentHandle content)
+                      auto usage = GpuTextureUsageOp::fromStr(content->asValue<string>());
+                      if (usage == GpuTextureUsage::NONE) {
+                        FT_LOG_ERROR("invalid GpuTextureUsage --- %s", content->asValue<string>().c_str());
+                        return false;
+                      }
+
+                      result->additional_usage_flags |= (GpuTextureUsageFlags)usage;
+                    '''
+    - AttributeFormat:
+      full_name: 'color_clear_value'
+      short_name: 'ccv'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Sequence'
+          on_load:
+            '''{(FormatContext* ctx, AttachmentDef* result, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->color_clear_value, node, content, "Color");
+            '''
+    - AttributeFormat:
+      full_name: 'depth_clear_value'
+      short_name: 'dcv'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->depth_clear_value = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'stencil_clear_value'
+      short_name: 'scv'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(AttachmentDef* result, ContentHandle content)
+              result->stencil_clear_value = content->asValue<uint32_t>();
+            '''

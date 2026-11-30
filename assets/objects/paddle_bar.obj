@@ -1,0 +1,213 @@
+Object:
+  include_part:
+    '''{
+      #include <common/core/log.h>
+      #include <common/event/pointer_event.h>
+      #include <content/physics/body.h>
+      #include <content/trait/camera.h>
+      #include <content/object.h>
+      #include <content/project.h>
+      #include <content/scene.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+        extern Project g_project;
+      }
+    '''
+  ref:
+    width: { '$width': 100 }
+  dat:
+    base_width: '$width'
+    max_level: 5
+    level: 1
+    width: '$width'
+    height: {'!*':['$width', 0.16]}
+  fnc:
+    'bounceBall':
+      '''{(Object* self, Object* ball)
+        auto& self_pos = self->position();
+        auto& ball_pos = ball->position();
+        if (ball_pos.y < self_pos.y)
+          return;
+
+        self->findByPath("./view")->activateAction("on_bounce");
+
+        auto t =
+            math::clamp(
+                (ball_pos.x - self_pos.x) / (self->data_map().get("width", 100.f) * 0.5f),
+                -1.f,
+                1.f
+            );
+
+        float kMaxBounceAngleDeg = 75.f;
+        float max_angle_rad = math::deg2Rad(kMaxBounceAngleDeg);
+        float bounce_angle = t * max_angle_rad;
+
+        self->sendMessage(ball, "~scaleSpeed", 0.85f);
+        auto speed = ball->data_map().get("speed", 100.f);
+        ball->body()->setLinearVelocity({math::sin(bounce_angle) * speed, math::cos(bounce_angle) * speed, 0.f});
+      '''
+    '%onBodyContact':
+      '''{(Object* self, Object* opposite, PhysicsCollisionEvent* event, PhysicsContactPoint* contact_points)
+        if (opposite->name() == "ball")
+          return bounceBall(self, opposite);
+      '''
+    '~onScenePointerMove':
+      '''{(Object* self, PointerEvent* event)
+
+        auto& pos = self->position();
+        auto cam = self->scene()->main_camera();
+        glm::vec3 wp;
+        auto converted_ok = cam->convertWindowPosToWorld(wp, {event->x, event->y}, 1000);
+        if (converted_ok == false)
+          return;
+
+        auto& data_map = self->data_map();
+        auto hw = data_map.get("width", 100.f) * 0.5f;
+
+        auto hgw = g_project.game_width() * 0.5f;
+        self->position({math::clamp(wp.x, -hgw + hw, hgw - hw), pos.y, pos.z});
+      '''
+    '~onScenePointerPressed':
+      '''{(Object* self, PointerEvent* event)
+        if (event->idx != 0)
+          return;
+
+        vector<Object*> sticky_balls;
+        sticky_balls.reserve(8);
+        for (auto chl=self->findByPath("./sticky_balls")->getFirstChild(); chl; chl=chl->getNextSibling())
+          sticky_balls.push_back(chl);
+
+        auto balls_obj = self->findByPath("/balls");
+        for (auto& ball : sticky_balls) {
+          ball->setParent(balls_obj, true);
+          ball->body()->is_active(true);
+          bounceBall(self, ball);
+        }
+      '''
+    '~addStickyBall':
+      '''{(Object* self, Object* ball)
+        ball->body()->is_active(false);
+        ball->setParent(self->findByPath("./sticky_balls"), true);
+
+        auto& data_map = self->data_map();
+        auto hw = data_map.get("width" , 100.f) * 0.5f;
+        auto hh = data_map.get("height",  16.f) * 0.5f;
+        auto ball_hw = ball->data_map().get("width", 25.f) * 0.5f;
+
+        auto& pos = ball->position();
+        ball->position(math::clamp(pos.x, -hw, hw), hh + ball_hw, pos.z);
+      '''
+    'setLevel':
+      '''{(Object* self, int level)
+        // set level
+        auto& data_map = self->data_map();
+        level = math::clamp(level, 1, data_map.get("max_level", 5));
+        data_map.set("level", level);
+
+        // set width
+        auto base_width = data_map.get("base_width", 100.f);
+        auto width = base_width * (1 + (level - 1) * 0.25f);
+        data_map.set("width", width);
+
+
+        // scale shape
+        struct ScaleShapeUserData_ {
+          Object* self;
+          float x_scl;
+        };
+        g_engine_api.App_pushAfterFrameJob({
+            [](void* user_data) {
+              auto ud = (ScaleShapeUserData_*)user_data;
+              float body_scl[3]{ ud->x_scl, 1, 1 };
+              g_engine_api.PhysicsBody_updateBodyScale(ud->self->body()->handle(), body_scl, false, true);
+            },
+            new
+              (g_engine_api.FrameAllocator_push(sizeof(ScaleShapeUserData_)))
+              ScaleShapeUserData_{ self, width / base_width }
+        });
+
+        auto img_obj = self->findByPath("./view/image");
+        img_obj->data_map().set("scale_up.scl", vector<SceneVar>{ width/base_width, 1.f, 1.f });
+        img_obj->activateAction("scale_up");
+      '''
+    '~levelUp':
+      '''{(Object* self)
+        auto& data_map = self->data_map();
+        setLevel(self, data_map.get("level", 1) + 1);
+      '''
+
+  bdy:
+    Body:
+      mot: 'KINEMATIC'
+      lyr: 'PADDLE_BAR'
+      fri: 0.0
+      res: 1.0
+      grf: 0.0
+      lid: 0.0
+      and: 0.0
+      mlv: 200.0
+      slp: false
+  shp:
+    - Box:
+      hsz: ['!*':['$width', 0.5], '!*':['$width', 0.08], 1000]
+  chl:
+    - Object:
+      nam: 'view'
+      acm:
+        ActionMap:
+          'on_bounce':
+            Parallel:
+              ref:
+                'scl_up.dur': 0.1
+                'scl_down.dur': 0.1
+              chl:
+                - Sequence:
+                  chl:
+                    - MoveTo:
+                      dur: 0
+                      val: [0, -1, 0]
+                    - MoveTo:
+                      dur: '$scl_up.dur'
+                      val: [0, 2, 0]
+                      itp: 'EASE_OUT_QUAD'
+                    - MoveTo:
+                      dur: '$scl_down.dur'
+                      val: [0, 0, 0]
+                      itp: 'EASE_IN_QUAD'
+                - Sequence:
+                  chl:
+                    - ScaleTo:
+                      dur: 0
+                      val: [1, 1, 1]
+                    - ScaleTo:
+                      dur: '$scl_up.dur'
+                      val: [1.03, 1.03, 1]
+                      itp: 'EASE_OUT_QUAD'
+                    - ScaleTo:
+                      dur: '$scl_down.dur'
+                      val: [1, 1, 1]
+                      itp: 'EASE_IN_QUAD'
+      chl:
+        - Object:
+          nam: 'image'
+          dat:
+            'scale_up.scl': [1, 1, 1]
+          vie:
+            Image:
+              tex: 'textures/paddle_bar.png'
+              siz: ['$width', 0]
+              pvt: [0.5, 0.5]
+              mat: 'TRANSPARENT'
+          acm:
+            ActionMap:
+              'scale_up':
+                Sequence:
+                  chl:
+                    - ScaleTo:
+                      dur: 0.8
+                      itp: 'EASE_OUT_ELASTIC'
+                      val: 'scale_up.scl'
+    - Object:
+      nam: 'sticky_balls'

@@ -1,0 +1,14 @@
+ShaderDataBind:
+  nam: global_data
+  set: 0
+  bnd: 0
+  dtp: UNIFORM_BUFFER
+  stf:
+    - VERTEX_BIT
+    - FRAGMENT_BIT
+  len: 1
+  byt: 144
+  usg:
+    - COPY_DST
+    - UNIFORM
+  prp: STATIC_STAGED

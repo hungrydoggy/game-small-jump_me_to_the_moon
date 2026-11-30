@@ -1,0 +1,61 @@
+ObjectFormat:
+  full_name: 'StencilOperator'
+  include_part:
+    '''{
+      #include <common/op/draw_option.h>
+      #include <def/gpu/draw_option.h>
+    '''
+  result_class: 'StencilOperator'
+  pre_node_load:
+    '''{(StencilOperator* result)
+      StencilOperatorOp::fillDefault(result, 1);
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'when_stencil_fails'
+      short_name: 'stf'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(StencilOperator* result, ContentHandle content)
+              result->when_stencil_fails = StencilOperatorOp::getOpTypeFromStr(content->asValue<string>());
+              if (result->when_stencil_fails == StencilOperatorOpType::NONE) {
+                FT_LOG_ERROR("invalid StencilOperatorOpType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'when_depth_fails'
+      short_name: 'dpf'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(StencilOperator* result, ContentHandle content)
+              result->when_depth_fails = StencilOperatorOp::getOpTypeFromStr(content->asValue<string>());
+              if (result->when_depth_fails == StencilOperatorOpType::NONE) {
+                FT_LOG_ERROR("invalid StencilOperatorOpType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'when_depth_pass'
+      short_name: 'dpp'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(StencilOperator* result, ContentHandle content)
+              result->when_depth_pass = StencilOperatorOp::getOpTypeFromStr(content->asValue<string>());
+              if (result->when_depth_pass == StencilOperatorOpType::NONE) {
+                FT_LOG_ERROR("invalid StencilOperatorOpType --- %s", content->asValue<string>().c_str());
+                return false;
+              }
+            '''

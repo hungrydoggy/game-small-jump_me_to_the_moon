@@ -1,0 +1,49 @@
+ObjectFormat:
+  full_name: 'StencilOption'
+  include_part:
+    '''{
+      #include <common/op/draw_option.h>
+      #include <def/gpu/draw_option.h>
+    '''
+  result_class: 'StencilOption'
+  pre_node_load:
+    '''{(StencilOption* result)
+      StencilOptionOp::fillDefault(result, 1);
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'function'
+      short_name: 'fun'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'StencilFunction'
+          on_load:
+            '''{(FormatContext* ctx, StencilOption* result, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->func, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'operator'
+      short_name: 'opr'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'StencilOperator'
+          on_load:
+            '''{(FormatContext* ctx, StencilOption* result, NodeHandle node, ContentHandle content)
+              return ctx->loadSubNode(&result->op, node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'write_mask'
+      short_name: 'msk'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(StencilOption* result, ContentHandle content)
+              result->mask = content->asValue<uint32_t>();
+            '''

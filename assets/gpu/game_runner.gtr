@@ -1,0 +1,636 @@
+GpuTaskRunner:
+  ref:
+    'kMaxObjectCount':
+      '$kMaxObjectCount' : {'!*':[1024, 16]}
+  include_part:
+    '''{
+      #include <glm/gtc/type_ptr.hpp>
+
+      #include <common/component/view.h>
+      #include <common/ecs/array.h>
+      #include <common/op/ecs_array.h>
+      #include <common/render/fill_render_data_context.h>
+      #include <common/render/render_data.h>
+      #include <common/engine_api.h>
+      #include <content/trait/camera.h>
+      #include <content/project.h>
+      #include <content/scene.h>
+      #include <content/view/mtsdf_data_header.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+        extern EngineAPI   g_engine_api;
+        extern Project     g_project;
+        extern ComponentID g_view_component_id;
+      }
+
+
+      using namespace fun_gate;
+
+
+      namespace {
+        #pragma pack(push, 1)
+        struct GpuObjectInputData {
+          // 16byte unit group
+          glm::mat4 transform;
+          glm::vec4 tex_rect;
+          glm::vec4 color_scale;
+          union { glm::vec4 vat_offset_scl;      glm::vec4 sdf_outline_color; };
+          union { glm::vec4 old_vat_offset_scl;  glm::vec4 sdf_shadow_color;  };
+
+          // 8byte unit group
+          union { glm::vec2 vat_uv;     glm::vec2 sdf_shadow_uv_offset; };
+          union { glm::vec2 old_vat_uv;                                 };
+
+          // 4byte unit group
+          uint32_t index_count;
+          uint32_t first_index;
+          uint32_t vertex_count;
+          uint32_t first_vertex;
+          uint32_t dst_index_offset;
+          uint32_t dst_vertex_offset;
+          uint32_t bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex;
+          union { float vat_u_unit;      float sdf_outline_width;          };
+          union { float old_vat_u_unit;  float sdf_shadow_spread;          };
+          union {                        float sdf_pixel_range;            };
+          union {                        float sdf_half_pixel_range_ratio; };
+
+          // 4byte padding
+          uint8_t __padding[4];
+          // total 192 bytes
+
+
+
+          // ALIGNED_FIELD( 4, uint32_t    ) index_count;
+          // ALIGNED_FIELD( 4, uint32_t    ) first_index;
+          // ALIGNED_FIELD( 4, uint32_t    ) vertex_count;
+          // ALIGNED_FIELD( 4, uint32_t    ) first_vertex;
+          // ALIGNED_FIELD( 4, uint32_t    ) dst_index_offset;
+          // ALIGNED_FIELD( 4, uint32_t    ) dst_vertex_offset;
+
+          // ALIGNED_FIELD( 4, uint32_t    ) bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex;
+
+          // ALIGNED_FIELD( 4, float       ) vat_u_unit;
+          // ALIGNED_FIELD( 4, float       ) old_vat_u_unit;
+          // ALIGNED_ARRAY( 1, uint8_t , 12) __pad__0;
+
+          // ALIGNED_ARRAY(16, float   ,  4) vat_offset_scl;
+          // ALIGNED_ARRAY(16, float   ,  4) old_vat_offset_scl;
+      
+          // ALIGNED_ARRAY(16, float   ,  4) tex_rect;
+
+          // ALIGNED_ARRAY( 8, float   ,  2) vat_uv;
+          // ALIGNED_ARRAY( 8, float   ,  2) old_vat_uv;
+
+          // ALIGNED_ARRAY(16, float   ,  4) color_scale;
+
+          // ALIGNED_ARRAY(16, float   , 16) transform;
+        };
+        #pragma pack(pop)
+
+
+        #pragma pack(push, 1)
+        struct PreprocessVert {
+          ALIGNED_ARRAY(8, float, 2) pos;
+        };
+        #pragma pack(pop)
+        PreprocessVert g_preprocess_verts[]{
+            { -1, -1, },
+            { -1,  1, },
+            {  1,  1, },
+
+            {  1,  1, },
+            {  1, -1, },
+            { -1, -1, },
+        };
+
+
+        struct RunnerData {
+          ecs::StackArray<GpuObjectInputData> obj_data;
+        };
+      }
+
+
+      static bool __GpuTaskItem_batch_on_update (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
+
+      static bool __GpuTaskItem_opaque_on_init (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
+      static bool __GpuTaskItem_opaque_on_cmd_run (GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
+
+      static bool __GpuTaskItem_transparent_on_init (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
+      static bool __GpuTaskItem_transparent_on_cmd_run (GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
+
+      static bool __GpuTaskItem_to_swapchain_on_init (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx);
+    '''
+  post_load:
+    '''{(GpuTaskRunnerHandle runner)
+      #ifndef NO_GRAPHICS
+      uint32_t kMaxObjectCount = g_engine_api.GpuTaskRunner_get_max_render_data_count(runner);
+
+      // set user_data as RunnerData
+      auto world = g_engine_api.GpuTaskRunner_get_world(runner);
+      auto runner_data = (RunnerData*)g_engine_api.World_pushStackAllocator(world, sizeof(RunnerData));
+      ecs::ArrayOp::createStackArray(&runner_data->obj_data, g_engine_api.World_getStackAllocator(world), kMaxObjectCount);
+      LOG_VAR(%u, sizeof(GpuObjectInputData));
+      g_engine_api.GpuTaskRunner_set_user_data(runner, runner_data);
+      #endif  // #ifndef NO_GRAPHICS
+    '''
+  max_render_data_count: '$kMaxObjectCount'
+  tsk:
+    - GpuTaskItem:
+      nam: 'batch'
+      tsk: '@./batch.gtd'
+      mup:
+        GpuTaskMemoryUpdater:
+          on_init:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return true;
+            '''
+          on_update:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return __GpuTaskItem_batch_on_update(desc_set_updater, frame_idx, world, runner, task_idx);
+            '''
+          on_cmd_run:
+            '''{(GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              #ifndef NO_GRAPHICS
+              auto runner_data = (RunnerData*)g_engine_api.GpuTaskRunner_get_user_data(runner);
+              uint32_t obj_cnt = runner_data->obj_data.count;
+              out_cmd_run_params->dispatch = { obj_cnt / 256 + 1, 1, 1};
+              #endif  // #ifndef NO_GRAPHICS
+              return true;
+            '''
+    - GpuTaskItem:
+      nam: 'opaque'
+      tsk: '@./opaque.gtd'
+      mup:
+        GpuTaskMemoryUpdater:
+          on_init:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return __GpuTaskItem_opaque_on_init(desc_set_updater, frame_idx, world, runner, task_idx);
+            '''
+          on_update:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return true;
+            '''
+          on_cmd_run:
+            '''{(GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return __GpuTaskItem_opaque_on_cmd_run(out_cmd_run_params, frame_idx, world, runner, task_idx);
+            '''
+    - GpuTaskItem:
+      nam: 'transparent'
+      tsk: '@./transparent.gtd'
+      mup:
+        GpuTaskMemoryUpdater:
+          on_init:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return __GpuTaskItem_transparent_on_init(desc_set_updater, frame_idx, world, runner, task_idx);
+            '''
+          on_update:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return true;
+            '''
+          on_cmd_run:
+            '''{(GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return __GpuTaskItem_transparent_on_cmd_run(out_cmd_run_params, frame_idx, world, runner, task_idx);
+            '''
+    - GpuTaskItem:
+      nam: 'to_swapchain'
+      tsk: '@./to_swapchain.gtd'
+      mup:
+        GpuTaskMemoryUpdater:
+          on_init:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return __GpuTaskItem_to_swapchain_on_init(desc_set_updater, frame_idx, world, runner, task_idx);
+            '''
+          on_update:
+            '''{(DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              return true;
+            '''
+          on_cmd_run:
+            '''{(GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx)->bool
+              out_cmd_run_params->draw = { 6, 1, 0, 0 };
+              return true;
+            '''
+
+  before_compute_vertex_index_bytes_of_objects:
+    '''{(GpuTaskMemoryBuildContext* ctx)
+      ctx->total_vertex_bytes += sizeof(PreprocessVert) * 6;
+    '''
+
+  before_build_gpu_tasks:
+    '''{(GpuTaskRunnerHandle runner)
+      #ifndef NO_GRAPHICS
+      auto memory = g_engine_api.GpuTaskRunner_get_memory(runner);
+
+      g_engine_api.VideoMemoryPack_fillMemory(
+          g_engine_api.GpuTaskMemory_get_vertex_buffer_vmp(memory),
+          sizeof(PreprocessVert) * 6,
+          g_preprocess_verts
+      );
+      #endif
+    '''
+
+  hip_part:
+    '''{
+      #pragma pack(push, 1)
+      struct GpuComputeConfigData {
+        ALIGNED_ARRAY(16, float   , 16) projview_mat;
+        ALIGNED_FIELD( 4, uint32_t    ) object_count;
+        ALIGNED_FIELD( 4, uint32_t    ) opaque_object_count;
+        ALIGNED_FIELD( 4, uint32_t    ) opaque_index_count;
+        ALIGNED_FIELD( 4, uint32_t    ) transparent_index_count;
+      };
+      #pragma pack(pop)
+
+
+      #pragma pack(push, 1)
+      struct GpuGlobalData {
+        ALIGNED_FIELD( 4, uint32_t    ) window_width;
+        ALIGNED_FIELD( 4, uint32_t    ) window_height;
+        ALIGNED_FIELD( 4, uint32_t    ) screen_width;
+        ALIGNED_FIELD( 4, uint32_t    ) screen_height;
+        ALIGNED_ARRAY(16, float   , 16) projview_mat;
+        ALIGNED_ARRAY(16, float   , 16) inv_proj_mat;
+      };
+      #pragma pack(pop)
+
+
+      static inline void __fillRenderData (Scene* scene, ecs::StackArray<RenderData>& render_data) {
+
+        if (scene->should_update_render_data() == false)
+          return;
+
+        render_data.popAll();
+        FillRenderDataContext ctx{ &render_data };
+        g_engine_api.World_runOnFillRenderDataFuncs(scene->world(), &ctx);
+      }
+
+
+      namespace {
+        struct RenderDataSortKey {
+          float z;
+          uint32_t idx;
+          bool is_transparent;
+
+          inline bool operator > (RenderDataSortKey const& other) const {
+            if (is_transparent != other.is_transparent)
+              return is_transparent; 
+
+            return is_transparent ? (z > other.z) : (z < other.z);
+          }
+        };
+      }
+
+      
+      static inline bool __isTransparentRenderData (RenderData const& rd) {
+        return
+               rd.material_hash == hashString64("TRANSPARENT")
+            || rd.material_hash == hashString64("MTSDF_TRANSPARENT")
+            || rd.color_scale.alpha() < 0.996f;
+      }
+
+
+      static inline bool __isMTSDFRenderData (RenderData const& rd) {
+        return
+               rd.material_hash == hashString64("MTSDF")
+            || rd.material_hash == hashString64("MTSDF_TRANSPARENT");
+      }
+
+
+      // returns first idx of transparent material
+      static void __makeObjectData (
+          ecs::StackArray<GpuObjectInputData>& obj_datas,
+          uint32_t& opaque_object_count,
+          uint32_t& opaque_index_count,
+          uint32_t& transparent_index_count,
+          EcsWorldHandle world,
+          ecs::StackArray<RenderData> const& render_data,
+          ecs::Array<RenderDataSortKey> const& render_sort_keys
+      ) {
+        
+        obj_datas.popAll();
+        
+        auto view_pool = g_engine_api.World_getComponentPool(world, g_view_component_id);
+
+
+        opaque_object_count = render_data.count;
+        opaque_index_count      = 0;
+        transparent_index_count = 0;
+        uint32_t dst_index_offset  = 0;
+        uint32_t dst_vertex_offset = 0;
+        for (uint32_t ri=0; ri<render_data.count; ++ri) {
+          auto& rd = render_data[render_sort_keys[ri].idx];
+
+          if (opaque_object_count >= render_data.count && __isTransparentRenderData(rd) == true)
+            opaque_object_count = math::min(opaque_object_count, ri);
+
+
+          auto& input_data = *obj_datas.push({});
+
+          input_data.index_count   = rd.mesh_handle.index_count;
+          input_data.first_index   = rd.mesh_handle.first_index;
+          input_data.vertex_count  = rd.mesh_handle.vertex_count;
+          input_data.first_vertex  = rd.mesh_handle.vertex_offset;
+          input_data.dst_index_offset  = dst_index_offset;
+          input_data.dst_vertex_offset = dst_vertex_offset;
+          dst_index_offset  += rd.mesh_handle.index_count;
+          dst_vertex_offset += rd.mesh_handle.vertex_count;
+
+          if (ri < opaque_object_count)
+            opaque_index_count += rd.mesh_handle.index_count;
+          else
+            transparent_index_count += rd.mesh_handle.index_count;
+
+          input_data.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex = 0;
+          if (rd.texture_data_count > 0) {
+            auto& td = rd.texture_data[0];
+            input_data.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex |= (td.sampler_idx << 3) | td.texture_page_idx;
+            memcpy(&input_data.tex_rect, td.texture_rect.xywh(), sizeof(float)*4);
+          }
+
+          memcpy(&input_data.color_scale, rd.color_scale.rgba(), sizeof(float)*4);
+
+          memcpy(&input_data.transform, &rd.transform, sizeof(float)*16);
+
+          if (__isMTSDFRenderData(rd)) {
+            input_data.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex |= 1 << 6;
+
+            auto view = (ViewComponent*)g_engine_api.Pool_get(view_pool, rd.entity);
+            auto mtsdf_data = (MTSDFDataHeader*)view->view_data;
+            input_data.sdf_outline_width          = mtsdf_data->outline_width;
+            input_data.sdf_shadow_spread          = mtsdf_data->shadow_spread;
+            input_data.sdf_pixel_range            = mtsdf_data->msdf_pixel_range;
+            input_data.sdf_half_pixel_range_ratio = mtsdf_data->msdf_pixel_range * 0.5f / mtsdf_data->basic_font_resolution_scale;
+            memcpy(&input_data.sdf_outline_color   , mtsdf_data->outline_color   , sizeof(float) * 4);
+            memcpy(&input_data.sdf_shadow_color    , mtsdf_data->shadow_color    , sizeof(float) * 4);
+            memcpy(&input_data.sdf_shadow_uv_offset, mtsdf_data->shadow_uv_offset, sizeof(float) * 2);
+          }
+
+        }
+
+      }
+
+
+      static bool __GpuTaskItem_batch_on_update (
+          DescSetUpdaterHandle desc_set_updater,
+          uint8_t frame_idx,
+          EcsWorldHandle world,
+          GpuTaskRunnerHandle runner,
+          uint8_t task_idx
+      ) {
+        #ifndef NO_GRAPHICS
+        // ready
+        auto max_entities = g_engine_api.World_get_max_entities(world);
+
+        auto scene = (Scene*)g_engine_api.World_get_user_data(world);
+        auto camera = scene->main_camera();
+        if (camera == nullptr)
+          return true;
+        camera->computeMatrices();
+
+        auto& render_data = *(ecs::StackArray<RenderData>*)g_engine_api.GpuTaskRunner_get_render_data(runner);
+        __fillRenderData(scene, render_data);
+
+        //__cullRenderData(render_data);
+
+
+        // sort render_data
+        ecs::Array<RenderDataSortKey> sort_keys;
+        ecs::ScopedMarker frame_alloc_scoped(g_engine_api.get_FrameAllocator());
+        ecs::ArrayOp::createArray(&sort_keys, g_engine_api.get_FrameAllocator(), render_data.count);
+        auto& view_mat = camera->view_matrix();
+        for (uint32_t ri=0; ri<render_data.count; ++ri) {
+          auto& rd =render_data[ri];
+          sort_keys[ri] =
+              RenderDataSortKey{
+                (view_mat * rd.transform[3]).z,
+                ri,
+                __isTransparentRenderData(rd)
+              };
+        }
+
+        ECS_ARRAY_INSERTION_SORT(sort_keys, key, cmp);
+
+
+        auto runner_data = (RunnerData*)g_engine_api.GpuTaskRunner_get_user_data(runner);
+        uint32_t opaque_object_count     = 0;
+        uint32_t opaque_index_count      = 0;
+        uint32_t transparent_index_count = 0;
+        __makeObjectData(
+            runner_data->obj_data,
+            opaque_object_count,
+            opaque_index_count,
+            transparent_index_count,
+            world,
+            render_data,
+            sort_keys
+        );
+
+
+
+        /// fill shader data
+        auto memory = g_engine_api.GpuTaskRunner_get_memory(runner);
+
+        // global_data
+        GpuGlobalData global_data{
+            {(uint32_t)g_project.window_width ()},
+            {(uint32_t)g_project.window_height()},
+            {(uint32_t)g_project.screen_width ()},
+            {(uint32_t)g_project.screen_height()},
+        };
+        auto projview_mat = camera->projection_matrix() * camera->view_matrix();
+        memcpy(global_data.projview_mat.v, glm::value_ptr(projview_mat), sizeof(float)*16);
+        auto& inv_proj_mat = camera->inv_projection_matrix();
+        memcpy(global_data.inv_proj_mat.v, glm::value_ptr(inv_proj_mat), sizeof(float)*16);
+        g_engine_api.GpuTaskMemory_fillShaderData(
+            memory,
+            frame_idx,
+            hashString64("global_data"),
+            sizeof(GpuGlobalData),
+            &global_data
+        );
+
+        // compute config
+        GpuComputeConfigData compute_config_data{
+            {
+              1, 0, 0, 0,
+              0, 1, 0, 0,
+              0, 0, 1, 0,
+              0, 0, 0, 1,
+            },
+            {(uint32_t)runner_data->obj_data.count},
+            {opaque_object_count    },
+            {opaque_index_count     },
+            {transparent_index_count},
+        };
+        memcpy(compute_config_data.projview_mat.v, glm::value_ptr(projview_mat), sizeof(float)*16);
+        g_engine_api.GpuTaskMemory_fillShaderData(
+            memory,
+            frame_idx,
+            hashString64("com_config"),
+            sizeof(GpuComputeConfigData),
+            &compute_config_data
+        );
+
+
+        auto kMaxObjectCount = g_engine_api.GpuTaskRunner_get_max_render_data_count(runner);
+        if (runner_data->obj_data.count > kMaxObjectCount)
+          LOG_ERROR("runner_data->obj_data.count == %u  is greater than kMaxObjectCount == %u", runner_data->obj_data.count, kMaxObjectCount);
+
+        g_engine_api.GpuTaskMemory_fillShaderData(
+            memory,
+            frame_idx,
+            hashString64("obj_buff"),
+            math::min(runner_data->obj_data.count, kMaxObjectCount) * sizeof(GpuObjectInputData),
+            runner_data->obj_data.ptr
+        );
+
+        #endif  // #ifndef NO_GRAPHICS
+        return true;
+      }
+
+      
+      static bool __GpuTaskItem_opaque_on_init (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx) {
+        #ifndef NO_GRAPHICS
+        auto memory = g_engine_api.GpuTaskRunner_get_memory(runner);
+
+        // set samplers
+        auto max_samplers = g_engine_api.GpuTaskMemory_getMaxSamplers(memory);
+        for (uint32_t si=0; si<max_samplers; ++si) {
+          std::stringstream ss;
+          ss << "sampler_" << si;
+          auto h = g_engine_api.GpuTaskRunner_makeUpdateHandle(runner, frame_idx, task_idx, hashString64(ss.str().c_str()));
+          if (h.isValid() == false)
+            return false;
+
+          auto sampler = g_engine_api.GpuTaskMemory_getSampler(memory, si);
+          if (sampler == nullptr)
+            sampler = g_engine_api.GpuTaskMemory_getSampler(memory, 0);
+
+          g_engine_api.DescSetUpdater_addSamplerInfo(desc_set_updater, h.desc_set, &sampler, 1, h.sdba);
+        }
+
+
+        { // set textures
+          auto h = g_engine_api.GpuTaskRunner_makeUpdateHandle(runner, frame_idx, task_idx, hashString64("texture_array"));
+          auto texture_array = g_engine_api.GpuTaskMemory_get_texture_array(memory);
+          g_engine_api.DescSetUpdater_addSampledImageInfo(desc_set_updater, h.desc_set, &texture_array, 1, h.sdba);
+        }
+
+        #endif  // #ifndef NO_GRAPHICS
+        return true;
+      }
+
+
+      static bool __GpuTaskItem_opaque_on_cmd_run (GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx) {
+        #ifndef NO_GRAPHICS
+        auto memory = g_engine_api.GpuTaskRunner_get_memory(runner);
+
+        auto sdb_key = hashString64("opaque_draw_cmd_buffer");
+        auto vmp = g_engine_api.GpuTaskMemory_getVideoMemoryPack(memory, frame_idx, sdb_key);
+        auto draw_cmd_sdb = g_engine_api.GpuTaskMemory_getShaderDataBind(memory, sdb_key);
+
+        out_cmd_run_params->draw_indexed_indirect = {
+            g_engine_api.VideoMemoryPack_get_buffer(vmp),
+            g_engine_api.ShaderDataBind_get_offset(draw_cmd_sdb),
+            1,
+            (uint32_t)g_engine_api.Gpu_sizeof_GpuDrawIndexedIndirectCommand(),
+        };
+        #endif  // #ifndef NO_GRAPHICS
+        return true;
+      }
+
+
+      static bool __GpuTaskItem_transparent_on_init (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx) {
+        #ifndef NO_GRAPHICS
+        auto memory = g_engine_api.GpuTaskRunner_get_memory(runner);
+
+        // set samplers
+        auto max_samplers = g_engine_api.GpuTaskMemory_getMaxSamplers(memory);
+        for (uint32_t si=0; si<max_samplers; ++si) {
+          std::stringstream ss;
+          ss << "sampler_" << si;
+          auto h = g_engine_api.GpuTaskRunner_makeUpdateHandle(runner, frame_idx, task_idx, hashString64(ss.str().c_str()));
+          if (h.isValid() == false)
+            return false;
+
+          auto sampler = g_engine_api.GpuTaskMemory_getSampler(memory, si);
+          if (sampler == nullptr)
+            sampler = g_engine_api.GpuTaskMemory_getSampler(memory, 0);
+
+          g_engine_api.DescSetUpdater_addSamplerInfo(desc_set_updater, h.desc_set, &sampler, 1, h.sdba);
+        }
+
+
+        { // set textures
+          auto h = g_engine_api.GpuTaskRunner_makeUpdateHandle(runner, frame_idx, task_idx, hashString64("texture_array"));
+          auto texture_array = g_engine_api.GpuTaskMemory_get_texture_array(memory);
+          g_engine_api.DescSetUpdater_addSampledImageInfo(desc_set_updater, h.desc_set, &texture_array, 1, h.sdba);
+        }
+
+        #endif  // #ifndef NO_GRAPHICS
+        return true;
+      }
+
+
+      static bool __GpuTaskItem_transparent_on_cmd_run (GpuCmdRunParams* out_cmd_run_params, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx) {
+        #ifndef NO_GRAPHICS
+        auto memory = g_engine_api.GpuTaskRunner_get_memory(runner);
+
+        auto sdb_key = hashString64("transparent_draw_cmd_buffer");
+        auto vmp = g_engine_api.GpuTaskMemory_getVideoMemoryPack(memory, frame_idx, sdb_key);
+        auto draw_cmd_sdb = g_engine_api.GpuTaskMemory_getShaderDataBind(memory, sdb_key);
+
+        out_cmd_run_params->draw_indexed_indirect = {
+            g_engine_api.VideoMemoryPack_get_buffer(vmp),
+            g_engine_api.ShaderDataBind_get_offset(draw_cmd_sdb),
+            1,
+            (uint32_t)g_engine_api.Gpu_sizeof_GpuDrawIndexedIndirectCommand(),
+        };
+
+        #endif  // #ifndef NO_GRAPHICS
+        return true;
+      }
+
+
+      static bool __GpuTaskItem_to_swapchain_on_init (DescSetUpdaterHandle desc_set_updater, uint8_t frame_idx, EcsWorldHandle world, GpuTaskRunnerHandle runner, uint8_t task_idx) {
+        #ifndef NO_GRAPHICS
+        auto memory = g_engine_api.GpuTaskRunner_get_memory(runner);
+
+        { // set color_sampler
+        
+          auto sam_h = g_engine_api.GpuTaskMemory_loadSampler(
+              memory,
+              GpuFilterMode::LINEAR,
+              GpuFilterMode::LINEAR,
+              GpuAddressMode::CLAMP_TO_EDGE,
+              GpuAddressMode::CLAMP_TO_EDGE,
+              1,
+              false
+          );
+          auto sam = g_engine_api.GpuTaskMemory_getSampler(memory, sam_h.idx);
+
+          auto h = g_engine_api.GpuTaskRunner_makeUpdateHandle(runner, frame_idx, task_idx, hashString64("color_sampler"));
+          g_engine_api.DescSetUpdater_addSamplerInfo(desc_set_updater, h.desc_set, &sam, 1, h.sdba);
+        }
+
+
+        { // set opaque_color_texture
+          auto h = g_engine_api.GpuTaskRunner_makeUpdateHandle(runner, frame_idx, task_idx, hashString64("opaque_color_texture"));
+          auto prev_color_img =
+              g_engine_api.GpuTaskRunner_getFramebufferAttachmentImage(runner, frame_idx, task_idx - 2, 0);
+          g_engine_api.DescSetUpdater_addSampledImageInfoWithGpuImage(desc_set_updater, h.desc_set, &prev_color_img, 1, h.sdba);
+        }
+
+
+        { // set transparent_color_texture
+          auto h = g_engine_api.GpuTaskRunner_makeUpdateHandle(runner, frame_idx, task_idx, hashString64("transparent_color_texture"));
+          auto prev_color_img =
+              g_engine_api.GpuTaskRunner_getFramebufferAttachmentImage(runner, frame_idx, task_idx - 1, 0);
+          g_engine_api.DescSetUpdater_addSampledImageInfoWithGpuImage(desc_set_updater, h.desc_set, &prev_color_img, 1, h.sdba);
+        }
+
+        #endif  // #ifndef NO_GRAPHICS
+        return true;
+      }
+    '''

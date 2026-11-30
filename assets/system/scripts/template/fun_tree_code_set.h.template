@@ -1,0 +1,22 @@
+#pragma once
+
+%$guard_head$%
+
+#include <fun_tree/core/var.h>
+
+
+
+namespace fun_gate {
+
+
+void* CodeSet_getCode_%$path_head$% (int code_idx);
+
+uint64_t CodeSet_getCodeFormType_%$path_head$% (int code_idx);
+
+bool CodeSet_invokeCodeWithParamBuffer_%$path_head$% (void* out, int code_idx, void* param_buffer);
+
+
+} // namespace fun_gate
+
+
+%$guard_tail$%

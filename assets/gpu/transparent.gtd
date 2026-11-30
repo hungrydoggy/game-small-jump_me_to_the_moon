@@ -1,0 +1,82 @@
+GpuTask:
+  nam: 'transparent'
+  ref:
+    'kMaxObjectCount':
+      '$kMaxObjectCount' : 100
+
+    'kMaxDynamicIndexCount': {'!*': ['$kMaxObjectCount', 9]}
+  include_part:
+    '''{
+      #include <common/engine_api.h>
+      #include <common/gpu_types.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+        extern EngineAPI g_engine_api;
+      }
+    '''
+
+  crt: DRAW_INDEXED_INDIRECT
+  cnf:
+    GraphicsConfig:
+      tpl: TRIANGLE_LIST
+      vsh: 'shaders/game/opaque.vert'
+      fsh: 'shaders/game/transparent.frag'
+      vaf:
+        - STORAGE
+      iaf:
+        - STORAGE
+      vtd: '@./common/render_vertex_def.vtd'
+      dop:
+        DrawOption:
+          use:
+            - DEPTH_TEST
+          bln:
+            - BlendOption:
+              sfc: SRC_ALPHA
+              dfc: ONE_MINUS_SRC_ALPHA
+              eqa: ADD
+              saf: ONE
+              daf: ONE_MINUS_SRC_ALPHA
+              aeq: ADD
+          dpt:
+            DepthOption:
+              msk: false
+      vpr: [0, 0, '$screen_width', '$screen_height', 0, 1]
+      scs: [0, 0, '$screen_width', '$screen_height']
+      att:
+        - ColorAttachment:
+          wid: '$screen_width'
+          hei: '$screen_height'
+          usf: ['TEXTURE_BINDING']
+          ccv: [0, 0, 0, 0]
+        - AttachmentRef:
+          nam: 'opaque_depth'
+          lop: LOAD
+      bind_vert_buff_func:
+        '''{(GpuTaskHandle task, GpuTaskMemoryHandle memory, GpuBinderHandle binder)
+          #ifndef NO_GRAPHICS
+          auto vmp =
+              g_engine_api.GpuTaskMemory_getVideoMemoryPack(
+                memory,
+                g_engine_api.Gpu_get_current_frame(),
+                hashString64("dynamic_vertex_buff")
+              );
+          g_engine_api.GpuBinder_bindVertexBuffer(binder, g_engine_api.VideoMemoryPack_get_buffer(vmp), 0);
+          #endif  // #ifndef NO_GRAPHICS
+        '''
+      bind_indx_buff_func:
+        '''{(GpuTaskHandle task, GpuTaskMemoryHandle memory, GpuBinderHandle binder)
+          #ifndef NO_GRAPHICS
+          auto vmp =
+              g_engine_api.GpuTaskMemory_getVideoMemoryPack(
+                memory,
+                g_engine_api.Gpu_get_current_frame(),
+                hashString64("dynamic_index_buff")
+              );
+          g_engine_api.GpuBinder_bindIndexBuffer(binder, g_engine_api.VideoMemoryPack_get_buffer(vmp), 0);
+          #endif  // #ifndef NO_GRAPHICS
+        '''
+
+  sdb: '@./common/render.sdb'

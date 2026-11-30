@@ -1,0 +1,116 @@
+GpuTask:
+  ref:
+    'kMaxObjectCount':
+      '$kMaxObjectCount' : 100
+
+    'kMaxDynamicIndexCount': {'!*': ['$kMaxObjectCount', 9]}
+
+  crt: DISPATCH
+  cnf:
+    ComputeConfig:
+      csh: 'shaders/game/batch.comp'
+  sdb:
+    - ShaderDataBind:
+      nam: com_config
+      set: 0
+      bnd: 0
+      dtp: UNIFORM_BUFFER
+      stf:
+        - COMPUTE_BIT
+      len: 1
+      byt: 80
+      usg:
+        - COPY_DST
+        - UNIFORM
+      prp: STATIC_STAGED
+
+    - '@./common/obj_buff.sdb':
+      set: 0
+      bnd: 1
+      stf:
+        - COMPUTE_BIT
+      len: 1
+
+    - ShaderDataBind:
+      nam: ref_vertex_buff
+      set: 0
+      bnd: 2
+      usb: '%vertex_buffer'
+      dtp: READONLY_STORAGE_BUFFER
+      stf:
+        - COMPUTE_BIT
+      usg:
+        - COPY_DST
+        - VERTEX
+        - STORAGE
+      prp: STATIC
+
+    - ShaderDataBind:
+      nam: ref_index_buff
+      set: 0
+      bnd: 3
+      usb: '%index_buffer'
+      dtp: READONLY_STORAGE_BUFFER
+      stf:
+        - COMPUTE_BIT
+      usg:
+        - COPY_DST
+        - INDEX
+        - STORAGE
+      prp: STATIC
+
+    - ShaderDataBind:
+      nam: dynamic_vertex_buff
+      set: 0
+      bnd: 4
+      dtp: STORAGE_BUFFER
+      stf:
+        - COMPUTE_BIT
+      len: 1
+      byt: {'!*':['$kMaxDynamicIndexCount', 32]}
+      usg:
+        - VERTEX
+        - STORAGE
+      prp: STATIC
+
+    - ShaderDataBind:
+      nam: dynamic_index_buff
+      set: 0
+      bnd: 5
+      dtp: STORAGE_BUFFER
+      stf:
+        - COMPUTE_BIT
+      len: 1
+      byt: {'!*':['$kMaxDynamicIndexCount', 4]}
+      usg:
+        - INDEX
+        - STORAGE
+      prp: STATIC
+
+    - ShaderDataBind:
+      nam: opaque_draw_cmd_buffer
+      set: 1
+      bnd: 0
+      dtp: STORAGE_BUFFER
+      stf:
+        - COMPUTE_BIT
+      len: 1
+      byt: 20
+      usg:
+        - INDIRECT
+        - STORAGE
+      prp: STATIC
+
+    - ShaderDataBind:
+      nam: transparent_draw_cmd_buffer
+      set: 1
+      bnd: 1
+      dtp: STORAGE_BUFFER
+      stf:
+        - COMPUTE_BIT
+      len: 1
+      byt: 20
+      usg:
+        - INDIRECT
+        - STORAGE
+      prp: STATIC

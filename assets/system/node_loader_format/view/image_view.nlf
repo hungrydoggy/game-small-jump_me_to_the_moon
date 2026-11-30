@@ -1,0 +1,154 @@
+ObjectFormat:
+  full_name: 'ImageView'
+  short_name: 'Image'
+  groups: ['ViewGroup']
+  include_part:
+    '''{
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <def/view/image_view_def.h>
+    '''
+  result_class: 'ImageViewDef'
+  post_node_load:
+    '''{(ImageViewDef* result, LoaderContext* ctx)
+
+      auto img_msh = "system/meshes/image_view_square.msh";
+      RelStringOp::set(
+          &result->header.mesh_path, (ecs::StackAllocator*)ctx->stack_allocator, img_msh, strlen(img_msh)
+      );
+
+      if (result->header.samplers.len <= 0) {
+        RelArrayOp::createArray(
+            &result->header.samplers,
+            (ecs::StackAllocator*)ctx->stack_allocator,
+            1
+        );
+        new (&result->header.samplers[0]) SamplerDef();
+      }
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'texture'
+      short_name: 'tex'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ImageViewDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+
+              if (result->header.textures.len <= 0) {
+                RelArrayOp::createArray(
+                    &result->header.textures,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    1
+                );
+              }
+              RelStringOp::set(
+                  &result->header.textures[0].texture_path, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length()
+              );
+            '''
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Texture'
+          on_load:
+            '''{(ImageViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content)
+              if (result->header.textures.len <= 0) {
+                RelArrayOp::createArray(
+                    &result->header.textures,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    1
+                );
+              }
+              return ctx->loadSubNode(&result->header.textures[0], node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'sampler'
+      short_name: 'sam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Sampler'
+          on_load:
+            '''{(ImageViewDef* result, FormatContext* ctx, NodeHandle node, ContentHandle content, uint32_t idx)
+              if (result->header.samplers.len <= 0) {
+                RelArrayOp::createArray(
+                    &result->header.samplers,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    1
+                );
+              }
+              return ctx->loadSubNode(&result->header.samplers[0], node, content);
+            '''
+    - AttributeFormat:
+      full_name: 'image_size'
+      short_name: 'siz'
+      aliases: ['img_siz']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(ImageViewDef* result, ContentHandle content, uint32_t idx)
+                      result->image_size[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'image_region'
+      short_name: 'reg'
+      aliases: ['img_reg']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 4
+          max_count: 4
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(ImageViewDef* result, ContentHandle content, uint32_t idx)
+                      result->image_region[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'pivot'
+      short_name: 'pvt'
+      aliases: ['piv']
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(ImageViewDef* result, ContentHandle content, uint32_t idx)
+                      result->pivot[idx] = content->asValue<float>();
+                    '''
+    - AttributeFormat:
+      full_name: 'material'
+      short_name: 'mat'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(ImageViewDef* result, ContentHandle content)
+              result->header.material_hash = hashString64(content->asValue<string>().c_str());
+            '''
