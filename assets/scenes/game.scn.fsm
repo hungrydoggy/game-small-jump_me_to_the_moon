@@ -5,10 +5,45 @@ FSM:
       #include <content/trait/finite_state_machine.h>
       #include <content/scene.h>
     '''
-  sta: 'stage_start'
+  fnc:
+    'findFirstInactiveChild':
+      '''{(Object* self)->Object*
+          for (auto chl=self->getFirstChild(); chl; chl=chl->getNextSibling()) {
+            if (chl && chl->is_active_self() == false)
+              return chl;
+          }
+
+          return nullptr;
+      '''
+  sta: 'stage_gen'
   stt:
+    - FsmState:
+      nam: 'stage_gen'
+      ent:
+        '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
+          auto scene = (Scene*)fsm->owner();
+
+          auto platforms_obj = scene->findByPath("platforms");
+          for (int pi=0; pi<10; ++pi) {
+            auto platform = findFirstInactiveChild(platforms_obj);
+            if (platform == nullptr)
+              break;
+
+            platform->position(0, pi * 200, 0);
+            platform->is_active_self(true);
+          }
+
+          fsm->setCurState("stage_start");
+        '''
     - FsmState:
       nam: 'stage_start'
       ent:
         '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
+          fsm->setCurState("game_play");
+        '''
+    - FsmState:
+      nam: 'game_play'
+      ent:
+        '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
+          LOG("game_play");
         '''

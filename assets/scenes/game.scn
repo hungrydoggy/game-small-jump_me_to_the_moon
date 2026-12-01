@@ -36,6 +36,18 @@ Scene:
       nam: 'bg'
 
     - Obj:
+      nam: 'platforms'
+      ref:
+        'base_width': 90
+      pos: [0, 0, 1]
+      chl:
+        '!seq.map':
+          src: {'!seq.intSeq':{'end': 50}}
+          nod:
+            '@objects/waterfall/platform.0.obj':
+              atv: false
+
+    - Obj:
       nam: 'camera'
       pos: [0, 0, 5000]
       trt:

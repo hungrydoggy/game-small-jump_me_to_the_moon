@@ -1,8 +1,19 @@
 Obj:
   ref:
     'base_width': {'$base_width': 100}
+    'width': '$base_width'
+  dat:
+    'width': '$width'
   vie:
     Image:
       tex: 'textures/waterfall/platform.0.png'
-      siz: ['$base_width', 0]
-      pvt: [0.5, 0.756]
+      siz: ['$width', 0]
+      pvt: [0.5, 0.7]
+  shp:
+    - Box:
+      hsz: ['!*':['$width', 0.5], '!*':['$base_width', 0.04], 1]
+      pos: [0, '!*':['$base_width', -0.02], 0]
+  bdy:
+    Body:
+      mot: 'STATIC'
+      lyr: 'GROUND'

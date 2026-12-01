@@ -24,35 +24,30 @@ App:
         - PhysicsLayer:
           name: 'GROUND'
           broadphase: 'STATIC'
-          collides_with: ['PADDLE_BAR', 'CHARACTER', 'BALL', 'ITEM', 'BULLET', 'DEBRIS']
         - PhysicsLayer:
-          name: 'PADDLE_BAR'
+          name: 'PLATFORM'
           broadphase: 'DYNAMIC'
-          collides_with: ['BRICK', 'BALL', 'DEBRIS', 'SENSOR', 'ITEM']
-        - PhysicsLayer:
-          name: 'BRICK'
-          broadphase: 'DYNAMIC'
-          collides_with: ['BALL', 'DEBRIS']
+          collides_with: ['GROUND']
         - PhysicsLayer:
           name: 'CHARACTER'
           broadphase: 'DYNAMIC'
-          collides_with: ['BALL', 'BULLET', 'DEBRIS', 'SENSOR']
-        - PhysicsLayer:
-          name: 'BALL'
-          broadphase: 'DYNAMIC'
-          collides_with: ['BALL', 'ITEM']
+          collides_with: ['GROUND', 'PLATFORM']
         - PhysicsLayer:
           name: 'ITEM'
           broadphase: 'DYNAMIC'
+          collides_with: ['GROUND', 'PLATFORM', 'CHARACTER']
         - PhysicsLayer:
           name: 'BULLET'
           broadphase: 'DYNAMIC'
+          collides_with: ['GROUND', 'PLATFORM', 'CHARACTER']
         - PhysicsLayer:
           name: 'DEBRIS'
           broadphase: 'DYNAMIC'
+          collides_with: ['GROUND', 'PLATFORM', 'CHARACTER']
         - PhysicsLayer:
           name: 'SENSOR'
           broadphase: 'SENSOR'
+          collides_with: ['CHARACTER']
         - PhysicsLayer:
           name: 'UI'
           broadphase: 'SENSOR'
