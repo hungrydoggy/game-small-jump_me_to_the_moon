@@ -9,3 +9,4 @@ build/
 /.vscode
 
 funtree_generated/
+*.code-workspace

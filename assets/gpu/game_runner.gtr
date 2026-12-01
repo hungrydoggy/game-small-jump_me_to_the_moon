@@ -596,6 +596,7 @@ GpuTaskRunner:
           uint8_t task_idx
       ) {
       #ifndef NO_GRAPHICS
+      #ifndef NDEBUG
         auto runner_data = (RunnerData*)g_engine_api.GpuTaskRunner_get_user_data(runner);
         runner_data->debug_line_vertex_count = 0;
 
@@ -617,6 +618,7 @@ GpuTaskRunner:
             vertex_count * 16, // sizeof(DebugLineVertex) == 16
             (void*)vertices
         );
+      #endif  // ifndef NDEBUG
       #endif  // #ifndef NO_GRAPHICS
         return true;
       }

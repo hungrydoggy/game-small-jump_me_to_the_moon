@@ -126,3 +126,15 @@ ObjectFormat:
                     '''{(FormatContext* ctx, GpuTaskDef* result, NodeHandle node, ContentHandle content, uint32_t idx)
                       return ctx->loadSubNode(&result->extra_vmp_alloc_items[idx], node, content);
                     '''
+    - AttributeFormat:
+      full_name: 'debug_only'
+      short_name: 'dbg'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(GpuTaskDef* result, ContentHandle content)
+              result->debug_only = content->asValue<bool>();
+            '''
