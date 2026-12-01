@@ -55,6 +55,7 @@ Scene:
           nod:
             '@objects/waterfall/platform.0.obj':
               atv: false
+              nam: 'platform'
 
     - Obj:
       nam: 'camera'
