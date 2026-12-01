@@ -190,7 +190,6 @@ protected:
     bool _load_loadTraits (ObjectLoadContext* ctx, ObjectDef* def, ecs::StackAllocator* world_alloc);
     bool _load_onAfterChildrenLoad (ObjectLoadContext* ctx, ObjectDef* def);
     bool _load_onPostLoad (ObjectLoadContext* ctx, ObjectDef* def);
-    SceneVar _convertToSceneVar (DefVar const& v) const;
 
 
 private: // vars

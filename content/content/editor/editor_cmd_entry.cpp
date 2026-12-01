@@ -448,7 +448,7 @@ static ExecuteCommandResult __loadAsset_withShell (char const* shell_path, char 
 
 
     // set 'this' of ref_map
-    fun_tree::FunTree::callSetStackAllocFunc((FunTreeStackAllocator*)engine_alloc);
+    fun_tree::FunTree::ScopedStackAlloc scoped_alloc((FunTreeStackAllocator*)engine_alloc);
     auto ref_map = fun_tree::FunTree::allocate<fun_tree::Map>(path);
     ref_map->add("this", fun_tree::FunTree::allocate<fun_tree::Value>(fun_tree::Var(path), path));
 

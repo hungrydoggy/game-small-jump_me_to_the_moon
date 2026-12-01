@@ -197,11 +197,12 @@ static void __setGlobalRef (char const* key, T val) {
         *value->var().p<T>() = val;
 
     }else {
+        fun_tree::FunTree::ScopedStackAlloc scoped_alloc((FunTreeStackAllocator*)g_engine_api.get_engine_stack_alloc());
         fun_tree::GlobalRefMap::setRef(
                 hashString64(key),
                 new
                     (ecs::StackAllocatorOp::push(g_engine_api.get_engine_stack_alloc(), sizeof(fun_tree::Value)))
-                    fun_tree::Value(GlobalVar(val), "global_ref_map")
+                    fun_tree::Value(fun_tree::Var(val), "global_ref_map")
         );
     }
 }

@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include <common/core/log.h>
+#include <common/core/scope_guard.h>
 #include <common/core/transform_util.h>
 #include <common/component/color.h>
 #include <common/component/hierarchy.h>
@@ -17,8 +18,8 @@
 #include <cstdint>
 #include <def/object/scene_def.h>
 #include <def/view/view_def_header.h>
+#include <var/var_convert.h>
 
-#include "./core/scope_guard.h"
 #include "./core/trait_callback_manager.h"
 #include "./physics/body.h"
 #include "./trait/camera.h"
@@ -552,9 +553,10 @@ bool Scene::load (SceneDef* scene_def) {
     auto world_alloc = g_engine_api.World_getStackAllocator(world_);
 
     ScopeGuard scene_var_world_scoped(
-            [old_world=SceneVarAllocator::cur_world]() {
-                SceneVarAllocator::cur_world = old_world;
-            }
+            [](void* ud) {
+                SceneVarAllocator::cur_world = (EcsWorldHandle)ud;
+            },
+            SceneVarAllocator::cur_world
     );
     SceneVarAllocator::cur_world = world_;
 
@@ -618,7 +620,7 @@ bool Scene::load (SceneDef* scene_def) {
     // load data_map
     for (uint32_t di=0; di<scene_def->data_map_kv_pairs.len; ++di) {
         auto& pair = scene_def->data_map_kv_pairs[di];
-        data_map_.set(hashString64(pair.key.ptr.get()), _convertToSceneVar(pair.value));
+        data_map_.set(hashString64(pair.key.ptr.get()), var::convertVar<SceneVar>(pair.value));
     }
 
 

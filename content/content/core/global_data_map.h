@@ -4,6 +4,7 @@
 #include <unordered_map>
 
 #include <common/common_types.h>
+#include <var/var_convert.h>
 
 #include "./var.h"
 
@@ -46,7 +47,7 @@ public: // methods
         return namehash_var_map_.at(key_hash).as<string>();
     }
 
-    inline string const& get (StringHash64 key_hash, string const& default_val) const {
+    inline string get (StringHash64 key_hash, string const& default_val) const {
         if (namehash_var_map_.contains(key_hash) == false)
             return default_val;
 
@@ -71,7 +72,10 @@ public: // methods
 
     template <class T>
     void set (StringHash64 key_hash, T const& value) {
-        namehash_var_map_[key_hash] = GlobalVar(value);
+        if constexpr (var::is_basic_var<std::decay_t<T>>::value)
+            namehash_var_map_[key_hash] = var::convertVar<GlobalVar>(value);
+        else
+            namehash_var_map_[key_hash] = GlobalVar(value);
     }
 
     inline void remove (StringHash64 key_hash) {

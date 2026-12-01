@@ -14,6 +14,8 @@ Obj:
 
       } // namespace fun_gate
     '''
+  ref:
+    'bg_width': {'$bg_width': 500}
   chl:
     - Obj:
       nam: 'rocks'
@@ -21,7 +23,7 @@ Obj:
       vie:
         Image:
           tex: 'textures/waterfall/bg.png'
-          siz: [500, 0]
+          siz: ['$bg_width', 0]
           pvt: [0.5, 0.5]
           mat: 'TRANSPARENT'
     - Obj:
@@ -30,7 +32,7 @@ Obj:
       vie:
         Image:
           tex: 'textures/waterfall/water.png'
-          siz: [500, 0]
+          siz: ['$bg_width', 0]
           pvt: [0.5, 0.5]
           mat: 'TRANSPARENT'
     - Obj:

@@ -19,6 +19,10 @@ Scene:
       } // namespace fun_gate
     '''
   nam: 'game_scene'
+  ref:
+    'bg_width': 500
+  dat:
+    'bg_width': '$bg_width'
   fnc:
     '~test':
       '''{(Scene* self, float a, float b)
@@ -39,6 +43,11 @@ Scene:
       nam: 'platforms'
       ref:
         'base_width': 90
+      dat:
+        'gap_min_x': 100
+        'gap_max_x': 150
+        'gap_min_y': 50
+        'gap_max_y': 100
       pos: [0, 0, 1]
       chl:
         '!seq.map':

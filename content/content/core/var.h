@@ -1,5 +1,8 @@
 #pragma once
 
+#include <unordered_map>
+#include <vector>
+
 #include <common/ecs/stack_allocator.h>
 #include <common/engine_api.h>
 #include <var/var.h>
@@ -47,6 +50,13 @@ struct GlobalVarAllocator {
 using Var       = var::BasicVar<FrameVarAllocator , FrameVarAllocator>;
 using SceneVar  = var::BasicVar<SceneVarAllocator , FrameVarAllocator>;
 using GlobalVar = var::BasicVar<GlobalVarAllocator, FrameVarAllocator>;
+
+using VarMap       = std::unordered_map<std::string, Var>;
+using VarList      = std::vector<Var>;
+using SceneVarMap  = std::unordered_map<std::string, SceneVar>;
+using SceneVarList = std::vector<SceneVar>;
+using GlobalVarMap  = std::unordered_map<std::string, GlobalVar>;
+using GlobalVarList = std::vector<GlobalVar>;
 
 
 } // namespace fun_gate

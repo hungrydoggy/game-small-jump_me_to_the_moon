@@ -29,7 +29,7 @@ ObjectFormat:
           RelStringOp::set(
                   &result->data_map_kv_pairs[pi].key, (ecs::StackAllocator*)ctx->stack_allocator, k.c_str(), k.length()
           );
-          result->data_map_kv_pairs[pi].value = itr.second;
+          result->data_map_kv_pairs[pi].value = var::convertVar<DefVar>(itr.second);
           pi += 1;
       }
 

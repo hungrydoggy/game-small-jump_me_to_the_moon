@@ -17,6 +17,7 @@
 #include <def/gpu/gpu_task_config_def.h>
 #include <def/object/object_def.h>
 #include <def/op/rel_array.h>
+#include <var/var_convert.h>
 
 #include "./core/trait_callback_manager.h"
 #include "./op/param_buffer.h"
@@ -24,6 +25,7 @@
 #include "./trait/camera.h"
 #include "./object_load_context.h"
 #include "./scene.h"
+#include "var/var_convert.h"
 
 
 
@@ -211,29 +213,6 @@ static void __addBasicComponents (EcsWorldHandle world, EntityID entity, ObjectD
 }
 
 
-SceneVar Object::_convertToSceneVar (DefVar const& v) const {
-    
-    if (v.is<std::vector<DefVar>>()) {
-        auto& source = *v.p<std::vector<DefVar>>();
-        std::vector<SceneVar> result;
-        result.reserve(source.size());
-        for (auto& e : source)
-            result.push_back(_convertToSceneVar(e));
-        return result;
-
-    }else if (v.is<std::unordered_map<std::string, DefVar>>()) {
-        auto& source = *v.p<std::unordered_map<std::string, DefVar>>();
-        std::unordered_map<std::string, SceneVar> result;
-        result.reserve(source.size());
-        for (auto& itr : source)
-            result[itr.first] = _convertToSceneVar(itr.second);
-        return result;
-    }
-
-    return v;
-}
-
-
 bool Object::load (ObjectLoadContext* ctx, Object* parent, ObjectDef* def) {
     if (entity_ != kInvalidEntity) {
         LOG_ERROR("object is already loaded.");
@@ -276,7 +255,7 @@ bool Object::load (ObjectLoadContext* ctx, Object* parent, ObjectDef* def) {
     // load data_map
     for (uint32_t di=0; di<def->data_map_kv_pairs.len; ++di) {
         auto& pair = def->data_map_kv_pairs[di];
-        data_map_.set(hashString64(pair.key.ptr.get()), _convertToSceneVar(pair.value));
+        data_map_.set(hashString64(pair.key.ptr.get()), var::convertVar<SceneVar>(pair.value));
     }
 
 
