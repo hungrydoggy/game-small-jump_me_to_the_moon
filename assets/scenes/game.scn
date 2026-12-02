@@ -24,6 +24,10 @@ Scene:
   dat:
     'bg_width': '$bg_width'
   fnc:
+    '%onPointerPressed':
+      '''{(Scene* self, PointerEvent* event)
+        self->sendMessage("/", hashString64("~onPointerPressed"), event);
+      '''
     '~test':
       '''{(Scene* self, float a, float b)
         LOG("a + b = %f", a + b);
