@@ -41,6 +41,11 @@
             player->data_map().set("input_move_x", input_move_x);
             break;
           }
+          case KeyEventType::KEY_DOWN: {
+            auto player = self->data_map().get<Object*>("player", nullptr);
+            player->data_map().set("input_down", true);
+            break;
+          }
           case KeyEventType::KEY_SPACE: {
             auto player = self->data_map().get<Object*>("player", nullptr);
             player->data_map().set("input_jump", true);
@@ -63,6 +68,11 @@
             auto input_move_x = player->data_map().get("input_move_x", 0.f);
             input_move_x = math::clamp(input_move_x - 1.f, -1.f, 1.f);
             player->data_map().set("input_move_x", input_move_x);
+            break;
+          }
+          case KeyEventType::KEY_DOWN: {
+            auto player = self->data_map().get<Object*>("player", nullptr);
+            player->data_map().set("input_down", false);
             break;
           }
           case KeyEventType::KEY_SPACE: {

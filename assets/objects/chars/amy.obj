@@ -11,6 +11,7 @@ Obj:
     'air_accel_scl': 50.0
 
     'input_move_x' : 0.0  # range[-1, 1]
+    'input_down': false
     'input_jump': false
 
     'views':
