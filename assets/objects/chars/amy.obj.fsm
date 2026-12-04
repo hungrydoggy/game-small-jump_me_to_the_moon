@@ -1,0 +1,16 @@
+Fsm:
+  include_part:
+    '''{
+      #include <common/core/random.h>
+      #include <content/trait/finite_state_machine.h>
+      #include <content/object.h>
+      #include <content/scene.h>
+    '''
+  sta: 'idle'
+  stt:
+    - FsmState:
+      nam: 'idle'
+      ent:
+        '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
+          fsm->owner()->findByPath("./views")->activateOnlyChild("idle");
+        '''

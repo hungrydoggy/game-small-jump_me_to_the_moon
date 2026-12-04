@@ -4,6 +4,8 @@ Obj:
     'width': '$base_width'
   dat:
     'width': '$width'
+    'ground_accel': 100.0
+    'ground_decel': 100.0
   vie:
     Image:
       tex: 'textures/waterfall/platform.0.png'
@@ -11,7 +13,7 @@ Obj:
       pvt: [0.5, 0.7]
   shp:
     - Box:
-      hsz: ['!*':['$width', 0.5], '!*':['$base_width', 0.04], 1]
+      hsz: ['!*':['$width', 0.5], '!*':['$base_width', 0.04], 1000]
       pos: [0, '!*':['$base_width', -0.02], 0]
   bdy:
     Body:

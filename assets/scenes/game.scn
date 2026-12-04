@@ -1,42 +1,17 @@
 Scene:
-  include_part:
-    '''{
-      #include <common/core/log.h>
-      #include <common/core/math.h>
-      #include <common/event/pointer_event.h>
-      #include <content/physics/body.h>
-      #include <content/trait/camera.h>
-      #include <content/object.h>
-      #include <content/project.h>
-      #include <content/scene.h>
-    '''
-  neck_part:
-    '''{
-      namespace fun_gate {
-
-        extern Project g_project;
-
-      } // namespace fun_gate
-    '''
   nam: 'game_scene'
   ref:
     'bg_width': 500
   dat:
     'bg_width': '$bg_width'
-  fnc:
-    '%onPointerPressed':
-      '''{(Scene* self, PointerEvent* event)
-        self->sendMessage("/", hashString64("~onPointerPressed"), event);
-      '''
-    '~test':
-      '''{(Scene* self, float a, float b)
-        LOG("a + b = %f", a + b);
-      '''
+    'player':
+  fnc: '@./game.scn.fnc'
   gtr: '@gpu/game_runner.gtr'
   phy:
     PhysicsWorld:
       scl: 0.01
       dof: ['PLANE2D']
+      gra: [0, -9.8, 0]
   fsm: '@./game.scn.fsm'
   chl:
 
@@ -60,6 +35,14 @@ Scene:
             '@objects/waterfall/platform.0.obj':
               atv: false
               nam: 'platform'
+
+    - Obj:
+      nam: 'players'
+      pos: [0, 0, 10]
+      chl:
+        - '@objects/chars/amy.obj':
+          nam: 'player'
+          pos: [0, 100, 0]
 
     - Obj:
       nam: 'camera'
