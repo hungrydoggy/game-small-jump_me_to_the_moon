@@ -19,3 +19,4 @@ Obj:
     Body:
       mot: 'STATIC'
       lyr: 'GROUND'
+      opt: ['ONE_WAY_PLATFORM']

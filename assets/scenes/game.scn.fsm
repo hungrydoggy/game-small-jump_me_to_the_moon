@@ -81,20 +81,4 @@ FSM:
       msg:
         '~onPointerPressed':
           '''{(Object* self, PointerEvent* event)
-            auto platforms_obj = self->findByPath("platforms");
-            Object* platform = nullptr;
-            for (auto chl=platforms_obj->getFirstChild()->getNextSibling(); chl; chl=chl->getNextSibling()) {
-              if (chl && chl->is_active_self() == true) {
-                platform = chl;
-                break;
-              }
-            }
-
-            if (platform == nullptr)
-              return;
-
-            auto pos = platform->position();
-            pos.x += Random::draw(-100, 100);
-            pos.y += Random::draw(-100, 100);
-            platform->position(pos);
           '''

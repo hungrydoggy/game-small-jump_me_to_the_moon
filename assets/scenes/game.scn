@@ -11,7 +11,7 @@ Scene:
     PhysicsWorld:
       scl: 0.01
       dof: ['PLANE2D']
-      gra: [0, -9.8, 0]
+      gra: [0, '!*':[-9.8, 1.2], 0]
   fsm: '@./game.scn.fsm'
   chl:
 

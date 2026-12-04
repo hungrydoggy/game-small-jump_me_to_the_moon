@@ -2,15 +2,142 @@ Fsm:
   include_part:
     '''{
       #include <common/core/random.h>
+      #include <content/physics/character_virtual.h>
       #include <content/trait/finite_state_machine.h>
       #include <content/object.h>
       #include <content/scene.h>
     '''
+  fnc:
+    'updateMove':
+      '''{(Object* self, float delta_time, bool can_jump)
+        auto& data_map = self->data_map();
+        auto move_speed   = data_map.get("move_speed"  , 100.f);
+        auto input_move_x = data_map.get("input_move_x",   0.f);
+
+        auto ch = self->character_virtual();
+        glm::vec3 vel = ch->getLinearVelocity();
+
+        float target_vx = input_move_x * move_speed;
+        if (ch->isSupported()) {
+            target_vx += ch->getGroundVelocity().x;
+
+            auto ground = ch->getGroundObject();
+            float accel =
+                (input_move_x != 0.f)?
+                  ground->data_map().get("ground_accel", 100.f):
+                  ground->data_map().get("ground_decel", 100.f);
+            vel.x = glm::mix(vel.x, target_vx, glm::clamp(accel * delta_time, 0.f, 1.f));
+        } else {
+            // in air
+            vel.x = glm::mix(vel.x, target_vx, glm::clamp(data_map.get("air_accel_scl", 50.f) * delta_time, 0.f, 1.f));
+        }
+
+
+        // jump
+        if (can_jump && data_map.get("input_jump", false) && ch->isSupported())
+            vel.y = data_map.get("jump_speed", 300.f);
+
+
+        // apply velocity
+        ch->setLinearVelocity(vel);
+      '''
   sta: 'idle'
   stt:
     - FsmState:
       nam: 'idle'
       ent:
         '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
-          fsm->owner()->findByPath("./views")->activateOnlyChild("idle");
+          auto obj = fsm->owner();
+          auto views_obj = obj->data_map().get<Object*>("views", nullptr);
+          if (views_obj == nullptr) {
+            views_obj = obj->findByPath("./views");
+            obj->data_map().set("views", views_obj);
+          }
+          views_obj->activateOnlyChild("idle");
+        '''
+      upd:
+        '''{(FiniteStateMachine* fsm, FSMState* self, float delta_time)
+          auto obj = fsm->owner();
+
+          updateMove(obj, delta_time, true);
+
+          auto input_move_x = obj->data_map().get("input_move_x", 0.f);
+          auto input_jump   = obj->data_map().get("input_jump"  , false);
+
+          if (input_jump)
+            return fsm->setCurState("jump");
+
+          auto ch = obj->character_virtual();
+          if (ch->isSupported() == false)
+            return fsm->setCurState("jump");
+
+          if (input_move_x != 0.f)
+            return fsm->setCurState("run");
+        '''
+    - FsmState:
+      nam: 'run'
+      ent:
+        '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
+          auto views_obj = fsm->owner()->data_map().get<Object*>("views", nullptr);
+          views_obj->activateOnlyChild("run");
+        '''
+      upd:
+        '''{(FiniteStateMachine* fsm, FSMState* self, float delta_time)
+          auto obj = fsm->owner();
+
+          updateMove(obj, delta_time, true);
+
+
+          auto& data_map = obj->data_map();
+          auto input_move_x = data_map.get("input_move_x", 0.f);
+          auto input_jump   = data_map.get("input_jump"  , false);
+
+          if (input_jump)
+            return fsm->setCurState("jump");
+
+          auto ch = obj->character_virtual();
+          if (ch->isSupported() == false)
+            return fsm->setCurState("jump");
+
+          if (input_move_x == 0.f)
+            return fsm->setCurState("idle");
+
+
+          // dir
+          {
+            auto views_obj = data_map.get<Object*>("views", nullptr);
+            auto scl = views_obj->scale();
+            scl.x = (input_move_x > 0.f)? 1.f: -1.f;
+            views_obj->scale(scl);
+          }
+        '''
+    - FsmState:
+      nam: 'jump'
+      ent:
+        '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
+          auto views_obj = fsm->owner()->data_map().get<Object*>("views", nullptr);
+          views_obj->activateOnlyChild("jump");
+        '''
+      upd:
+        '''{(FiniteStateMachine* fsm, FSMState* self, float delta_time)
+          auto obj = fsm->owner();
+
+          updateMove(obj, delta_time, false);
+
+
+          auto ch = obj->character_virtual();
+          if (ch->isSupported())
+            return fsm->setCurState("idle");
+
+
+          auto& data_map = obj->data_map();
+          auto input_move_x = data_map.get("input_move_x", 0.f);
+
+          // dir
+          {
+            auto views_obj = data_map.get<Object*>("views", nullptr);
+            auto scl = views_obj->scale();
+            scl.x = (input_move_x > 0.f)? 1.f: -1.f;
+            views_obj->scale(scl);
+          }
         '''

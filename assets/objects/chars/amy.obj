@@ -1,63 +1,39 @@
 Obj:
   include_part:
     '''{
-      #include <content/physics/character_virtual.h>
       #include <content/object.h>
     '''
   ref:
     base_width: {'$base_width': 50}
   dat:
     'move_speed': 100.0
-    'jump_speed': 300.0
-    'air_accel_scl': 0.5
+    'jump_speed': 450.0
+    'air_accel_scl': 50.0
 
     'input_move_x' : 0.0  # range[-1, 1]
     'input_jump': false
+
+    'views':
   fnc:
-    '%onUpdate':
-      '''{(Object* self, float delta_time)
-        auto& data_map = self->data_map();
-        auto move_speed   = data_map.get("move_speed"  , 100.f);
-        auto input_move_x = data_map.get("input_move_x",   0.f);
-
-        auto ch = self->character_virtual();
-        glm::vec3 vel = ch->getLinearVelocity();
-
-        float target_vx = input_move_x * move_speed;
-        if (ch->isSupported()) {
-            target_vx += ch->getGroundVelocity().x;
-
-            auto ground = ch->getGroundObject();
-            float accel =
-                (input_move_x != 0.f)?
-                  ground->data_map().get("ground_accel", 100.f):
-                  ground->data_map().get("ground_decel", 100.f);
-            vel.x = glm::mix(vel.x, target_vx, glm::clamp(accel * delta_time, 0.f, 1.f));
-        } else {
-            // in air
-            vel.x = glm::mix(vel.x, target_vx, glm::clamp(data_map.get("air_accel_scl", 0.5f) * delta_time, 0.f, 1.f));
-        }
-
-
-        // jump
-        if (data_map.get("input_jump", false) && ch->isSupported())
-            vel.y = data_map.get("jump_speed", 300.f);
-
-
-        // apply velocity
-        ch->setLinearVelocity(vel);
+    '%onPostLoad':
+      '''{(Object* self)
+        self->data_map().set("views", self->findByPath("./views"));
       '''
   fsm: '@./amy.obj.fsm'
   bdy:
     CharacterVirtual:
       lyr: 'CHARACTER'
+      ier: true
   chl:
     - Obj:
       nam: 'shape'
       pos: [0, '!*':['$base_width', 0.57], 0]
       shp:
-        - Box:
-          hsz: ['!*':['$base_width', 0.25], '!*':['$base_width', 0.57], 1]
+        #- Box:
+        #  hsz: ['!*':['$base_width', 0.15], '!*':['$base_width', 0.57], 1]
+        - Capsule:
+          hhc: {'!*':['$base_width', 0.42]}
+          rad: {'!*':['$base_width', 0.15]}
     - Obj:
       nam: 'views'
       chl:
