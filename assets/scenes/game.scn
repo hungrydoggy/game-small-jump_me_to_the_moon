@@ -1,4 +1,8 @@
 Scene:
+  include_part:
+    '''{
+      #include <content/object.h>
+    '''
   nam: 'game_scene'
   ref:
     'bg_width': 500
@@ -46,7 +50,22 @@ Scene:
 
     - Obj:
       nam: 'camera'
-      pos: [0, 0, 5000]
+      dat:
+        'move_y_to_val': 0
+      fnc:
+        '~moveYTo':
+          '''{(Object* self, float y)
+            self->data_map().set("move_y_to_val", y);
+            self->activateAction("move_y_to");
+          '''
+      pos: [0, 00, 5000]
       trt:
         - Camera:
           prj: 'ORTHOGONAL'
+      acm:
+        ActionMap:
+          'move_y_to':
+            MoveYTo:
+              dur: 0.5
+              val: 'move_y_to_val'
+              itp: 'EASE_IN_OUT_QUAD'

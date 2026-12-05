@@ -6,6 +6,7 @@ Obj:
     'width': '$width'
     'ground_accel': 100.0
     'ground_decel': 100.0
+    'is_static': true
   vie:
     Image:
       tex: 'textures/waterfall/platform.0.png'

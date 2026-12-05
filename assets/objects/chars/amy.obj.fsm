@@ -132,8 +132,15 @@ Fsm:
 
 
           auto ch = obj->character_virtual();
-          if (ch->isSupported())
+          if (ch->isSupported()) {
+            constexpr float kCamYAdder = 20.f;
+            auto cam_obj = obj->scene()->main_camera_obj();
+            auto cam_y = cam_obj->position().y;
+            auto dst_y = ch->getGroundPosition().y + kCamYAdder;
+            if (cam_y < dst_y)
+              obj->sendMessage(cam_obj, "~moveYTo", dst_y);
             return fsm->setCurState("idle");
+          }
 
 
           auto& data_map = obj->data_map();
