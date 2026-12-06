@@ -6,9 +6,17 @@ Scene:
   nam: 'game_scene'
   ref:
     'bg_width': 500
+
   dat:
     'bg_width': '$bg_width'
     'player':
+
+    'last_placed_platform_x'       : 0
+    'last_placed_platform_y'       : 0
+    'last_placed_platform_gap_xscl': 1
+    'max_platform_dy_above_screen':  300
+    'min_platform_dy_below_screen': -300
+
   fnc: '@./game.scn.fnc'
   gtr: '@gpu/game_runner.gtr'
   phy:
@@ -38,7 +46,7 @@ Scene:
           nod:
             '@objects/waterfall/platform.0.obj':
               atv: false
-              nam: 'platform'
+              nam: {'!toStr':'$e'}
 
     - Obj:
       nam: 'players'
@@ -46,7 +54,7 @@ Scene:
       chl:
         - '@objects/chars/amy.obj':
           nam: 'player'
-          pos: [0, 100, 0]
+          pos: [0, 0, 0]
 
     - Obj:
       nam: 'camera'
@@ -58,7 +66,7 @@ Scene:
             self->data_map().set("move_y_to_val", y);
             self->activateAction("move_y_to");
           '''
-      pos: [0, 00, 5000]
+      pos: [0, 0, 5000]
       trt:
         - Camera:
           prj: 'ORTHOGONAL'

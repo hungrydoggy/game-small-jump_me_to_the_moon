@@ -7,7 +7,7 @@ Obj:
     base_width: {'$base_width': 50}
   dat:
     'move_speed': 100.0
-    'jump_speed': 450.0
+    'jump_speed': 600.0
     'air_accel_scl': 50.0
 
     'input_move_x' : 0.0  # range[-1, 1]

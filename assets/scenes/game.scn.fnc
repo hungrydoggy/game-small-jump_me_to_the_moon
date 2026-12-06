@@ -3,6 +3,7 @@
     '''{
       #include <common/core/log.h>
       #include <common/core/math.h>
+      #include <common/core/random.h>
       #include <common/event/key_event.h>
       #include <common/event/pointer_event.h>
       #include <content/physics/body.h>
@@ -85,4 +86,69 @@
     '%onPointerPressed':
       '''{(Scene* self, PointerEvent* event)
         self->sendMessage("/", hashString64("~onPointerPressed"), event);
+      '''
+
+    '~placePlatforms':
+      '''{(Scene* self)
+
+        auto last_placed_platform_y       = self->data_map().get("last_placed_platform_y"      ,   0.f);
+        auto max_platform_dy_above_screen = self->data_map().get("max_platform_dy_above_screen", 300.f);
+
+        auto camera_y = self->main_camera_obj()->position().y;
+        auto max_platform_y = camera_y + g_project.game_height() * 0.5f + max_platform_dy_above_screen;
+        if (last_placed_platform_y > max_platform_y)
+          return;
+
+        auto min_platform_dy_below_screen = self->data_map().get("min_platform_dy_below_screen", -300.f);
+        auto bg_width                     = self->data_map().get("bg_width"                    ,  500.f);
+
+
+        // inactivate platforms below screen
+        auto platforms_obj = self->findChild("platforms");
+        auto min_platform_y = camera_y + g_project.game_height() * -0.5f + min_platform_dy_below_screen;
+        for (auto p=platforms_obj->getFirstChild(); p; p=p->getNextSibling()) {
+          auto need_inactivate = p->is_active_self() == true && p->position().y < min_platform_y;
+          if (need_inactivate) {
+            p->is_active_self(false);
+            LOG("inactivate platform --- %s", p->name().c_str());
+          }
+        }
+
+
+        // place platforms
+        float x = self->data_map().get("last_placed_platform_x",   0.f);
+        float y = last_placed_platform_y;
+        float gap_min_x = platforms_obj->data_map().get("gap_min_x", 100.f);
+        float gap_max_x = platforms_obj->data_map().get("gap_max_x", 150.f);
+        float gap_min_y = platforms_obj->data_map().get("gap_min_y",  50.f);
+        float gap_max_y = platforms_obj->data_map().get("gap_max_y", 100.f);
+        float gap_xscl = self->data_map().get("last_placed_platform_gap_xscl", 1.f);
+
+        do {
+          auto gap_x = Random::draw(gap_min_x, gap_max_x) * gap_xscl;
+          auto gap_y = Random::draw(gap_min_y, gap_max_y);
+
+          auto platform = platforms_obj->findFirstInactiveChild();
+          if (platform == nullptr)
+            break;
+
+          auto next_x = x + gap_x;
+          auto bg_end = (bg_width - platform->data_map().get("width", 100.f)) * 0.5f;
+          if (next_x < -bg_end || next_x > bg_end) {
+            gap_xscl *= -1.f;
+            continue;
+          }
+
+          x = next_x;
+          y += gap_y;
+          platform->position(x, y, 0);
+          platform->is_active_self(true);
+          LOG("place platform --- %s", platform->name().c_str());
+
+        }while (y < max_platform_y);
+
+
+        self->data_map().set("last_placed_platform_x"       , x       );
+        self->data_map().set("last_placed_platform_y"       , y       );
+        self->data_map().set("last_placed_platform_gap_xscl", gap_xscl);
       '''

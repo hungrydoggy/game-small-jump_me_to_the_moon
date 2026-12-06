@@ -1,21 +1,10 @@
 FSM:
   include_part:
     '''{
-      #include <common/core/random.h>
       #include <common/event/pointer_event.h>
       #include <content/trait/finite_state_machine.h>
       #include <content/scene.h>
     '''
-  fnc:
-    'findFirstInactiveChild':
-      '''{(Object* self)->Object*
-          for (auto chl=self->getFirstChild(); chl; chl=chl->getNextSibling()) {
-            if (chl && chl->is_active_self() == false)
-              return chl;
-          }
-
-          return nullptr;
-      '''
   sta: 'stage_gen'
   stt:
     - FsmState:
@@ -23,45 +12,19 @@ FSM:
       ent:
         '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
           auto scene = (Scene*)fsm->owner();
-          float bg_width = scene->data_map().get("bg_width", 500.f);
 
+          // set first platform
           auto platforms_obj = scene->findByPath("platforms");
-          float x = 0.f;
-          float y = 0.f;
-          float gap_min_x = platforms_obj->data_map().get("gap_min_x", 100.f);
-          float gap_max_x = platforms_obj->data_map().get("gap_max_x", 150.f);
-          float gap_min_y = platforms_obj->data_map().get("gap_min_y",  50.f);
-          float gap_max_y = platforms_obj->data_map().get("gap_max_y", 100.f);
-          float gap_xscl = 1.f;
 
-          auto first_platform = findFirstInactiveChild(platforms_obj);
+          auto first_platform = platforms_obj->getFirstChild();
           if (first_platform == nullptr)
             return;
 
           first_platform->position(0, 0, 0);
           first_platform->is_active_self(true);
 
-          for (int pi=0; pi<10; ++pi) {
-            auto gap_x = Random::draw(gap_min_x, gap_max_x) * gap_xscl;
-            auto gap_y = Random::draw(gap_min_y, gap_max_y);
 
-            auto platform = findFirstInactiveChild(platforms_obj);
-            if (platform == nullptr)
-              break;
-
-            auto next_x = x + gap_x;
-            auto bg_end = (bg_width - platform->data_map().get("width", 100.f)) * 0.5f;
-            if (next_x < -bg_end || next_x > bg_end) {
-              gap_xscl *= -1.f;
-              pi -= 1;
-              continue;
-            }
-
-            x = next_x;
-            y += gap_y;
-            platform->position(x, y, 0);
-            platform->is_active_self(true);
-          }
+          scene->sendMessage(scene, "~placePlatforms");
 
 
           fsm->setCurState("stage_start");
