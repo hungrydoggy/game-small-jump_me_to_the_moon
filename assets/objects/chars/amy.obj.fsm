@@ -38,7 +38,7 @@ Fsm:
           data_map.set("input_jump", false);
 
           if (data_map.get("input_down", false))
-            ch->ignoreOneWayPlatform(0.2f);
+            self->sendMessage(self, "~startDropThroughTimer");
           else
             vel.y = data_map.get("jump_speed", 300.f);
         }

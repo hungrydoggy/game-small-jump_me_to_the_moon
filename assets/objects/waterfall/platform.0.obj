@@ -6,6 +6,7 @@ Obj:
     'width': '$width'
     'ground_accel': 100.0
     'ground_decel': 100.0
+    'one_way_half_h': {'!*':['$base_width', 0.04]}
     'is_static': true
   vie:
     Image:

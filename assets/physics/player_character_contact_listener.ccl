@@ -1,0 +1,49 @@
+PhysicsCharacterContactListenerMap:
+  include_part:
+    '''{
+      #include <content/physics/character_virtual.h>
+      #include <content/scene.h>
+    '''
+  'player':
+    CharacterContactListener:
+      'on_validate_func':
+        '''{(void* user_data, PhysicsCharacterValidateContext const* ctx)
+          // ignore characters and sensors (allow normal handling)
+          if (ctx->is_opposite_character || ctx->is_opposite_sensor)
+              return true;
+
+          auto scene = (Scene*)user_data;
+          auto plat_obj = scene->getObject(ctx->opposite_entity);
+          if (plat_obj == nullptr)
+              return true;
+
+          // fast exit for normal floors and walls
+          auto half_h = plat_obj->data_map().get("one_way_half_h", -1.f);
+          if (half_h <= 0.f)
+              return true;
+
+
+          // pass through during drop-through window
+          auto self_obj = scene->getObject_fast(ctx->self_entity);
+          if (auto drop_through_timer = self_obj->data_map().get("drop_through_timer", 0.2f)) {
+              if (drop_through_timer > 0.f)
+                  return false;
+          }
+
+
+          // pass through while moving upward (raw physics units; sign check only)
+          auto vel = self_obj->character_virtual()->getLinearVelocity();
+          if (vel.y > 0.05f)
+              return false;
+
+
+          // collide only when the character's feet are at or above the platform top (game units)
+          // transform_matrix()[3].y holds the start-of-frame world Y (safe even for nested platforms)
+          constexpr float kCharFootOffset = 0.f; // 0 if pivot is at feet; (half_height + radius) if centered
+          constexpr float kTopTolerance   = 6.f; // game units (~6cm when physics_scale == 0.01)
+
+          float char_foot_y = self_obj->transform_matrix()[3].y - self_obj->data_map().get("foot_offset", 0.f);
+          float plat_top_y  = plat_obj->transform_matrix()[3].y + half_h;
+
+          return char_foot_y >= plat_top_y - kTopTolerance;
+        '''

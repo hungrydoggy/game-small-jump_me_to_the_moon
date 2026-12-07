@@ -24,10 +24,10 @@ Scene:
       scl: 0.01
       dof: ['PLANE2D']
       gra: [0, '!*':[-9.8, 1.2], 0]
+      ccl: '@physics/player_character_contact_listener.ccl'
   #pdd: false
   fsm: '@./game.scn.fsm'
   chl:
-
     - '@objects/waterfall/bg.obj':
       nam: 'bg'
 

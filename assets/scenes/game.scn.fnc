@@ -85,7 +85,7 @@
       '''
     '%onPointerPressed':
       '''{(Scene* self, PointerEvent* event)
-        self->sendMessage("/", hashString64("~onPointerPressed"), event);
+        //self->sendMessage("/", hashString64("~onPointerPressed"), event);
       '''
 
     '~placePlatforms':
@@ -110,7 +110,7 @@
           auto need_inactivate = p->is_active_self() == true && p->position().y < min_platform_y;
           if (need_inactivate) {
             p->is_active_self(false);
-            LOG("inactivate platform --- %s", p->name().c_str());
+            // LOG("inactivate platform --- %s", p->name().c_str());
           }
         }
 
@@ -143,7 +143,7 @@
           y += gap_y;
           platform->position(x, y, 0);
           platform->is_active_self(true);
-          LOG("place platform --- %s", platform->name().c_str());
+          // LOG("place platform --- %s", platform->name().c_str());
 
         }while (y < max_platform_y);
 
