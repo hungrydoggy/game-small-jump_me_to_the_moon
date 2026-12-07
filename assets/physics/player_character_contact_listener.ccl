@@ -42,7 +42,7 @@ PhysicsCharacterContactListenerMap:
           constexpr float kCharFootOffset = 0.f; // 0 if pivot is at feet; (half_height + radius) if centered
           constexpr float kTopTolerance   = 6.f; // game units (~6cm when physics_scale == 0.01)
 
-          float char_foot_y = self_obj->transform_matrix()[3].y - self_obj->data_map().get("foot_offset", 0.f);
+          float char_foot_y = self_obj->transform_matrix()[3].y - self_obj->data_map().get("bottom_offset", 0.f);
           float plat_top_y  = plat_obj->transform_matrix()[3].y + half_h;
 
           return char_foot_y >= plat_top_y - kTopTolerance;

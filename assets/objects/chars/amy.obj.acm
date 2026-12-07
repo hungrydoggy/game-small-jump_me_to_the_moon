@@ -1,0 +1,26 @@
+ActionMap:
+  include_part:
+    '''{
+      #include <content/object.h>
+    '''
+  'show_regen_effect':
+    Sequence:
+      chl:
+        - Sequence:
+          rpt: 4
+          chl:
+            - Wait:
+              dur: 0.1
+            - SetActive:
+              tar: './views'
+              val: false
+            - Wait:
+              dur: 0.1
+            - SetActive:
+              tar: './views'
+              val: true
+        - Script:
+          scr:
+            '''{(Object* owner)
+              owner->sendMessage(owner, "~onRegenEffectEnd");
+            '''

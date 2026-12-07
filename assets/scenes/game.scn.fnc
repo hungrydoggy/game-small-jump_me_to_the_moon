@@ -87,7 +87,24 @@
       '''{(Scene* self, PointerEvent* event)
         //self->sendMessage("/", hashString64("~onPointerPressed"), event);
       '''
+    'findLowestPlatform':
+      '''{(Scene* self)->Object*
+        // inactivate platforms below screen
+        auto platforms_obj = self->findChild("platforms");
+        auto screen_bottom = self->main_camera_obj()->position().y + g_project.game_height() * -0.5f;
+        Object* lowest = nullptr;
+        float lowest_y = self->main_camera_obj()->position().y + g_project.game_height() * 0.5f;
+        for (auto p=platforms_obj->getFirstChild(); p; p=p->getNextSibling()) {
+          auto is_alive = p->is_active_self() == true && p->position().y > screen_bottom;
+          auto p_y = p->position().y;
+          if (is_alive && p_y < lowest_y) {
+            lowest   = p;
+            lowest_y = p_y;
+          }
+        }
 
+        return lowest;
+      '''
     '~placePlatforms':
       '''{(Scene* self)
 

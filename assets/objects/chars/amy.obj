@@ -2,6 +2,14 @@ Obj:
   include_part:
     '''{
       #include <content/object.h>
+      #include <content/scene.h>
+      #include <content/project.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+        extern Project g_project;
+      } // namespace fun_gate
     '''
   ref:
     base_width: {'$base_width': 50}
@@ -9,7 +17,8 @@ Obj:
     'move_speed': 110.0
     'jump_speed': 500.0
     'air_accel_scl': 50.0
-    'foot_offset': 0
+    'top_offset'   : {'!*':['$base_width', 0.57]}
+    'bottom_offset': 0
     'drop_through_timer': 0
 
     'input_move_x' : 0.0  # range[-1, 1]
@@ -24,15 +33,28 @@ Obj:
       '''
     '%onUpdate':
       '''{(Object* self, float delta_time)
+
+        // udpate drop_through_timer
         auto drop_through_timer = self->data_map().get("drop_through_timer", 0.f);
         if (drop_through_timer > 0.f)
           self->data_map().set("drop_through_timer", drop_through_timer - delta_time);
+
+        // make fall when bottom pos is below 0
+        constexpr float kDiePadding = -5.f;
+        auto screen_bottom = self->scene()->main_camera_obj()->position().y + g_project.game_height() * -0.5f;
+        if (self->position().y + self->data_map().get("bottom_offset", 0.f) < screen_bottom + kDiePadding)
+          self->data_map().set("drop_through_timer", 10.f);
+
+        // make dead
+        if (self->position().y + self->data_map().get("top_offset", 0.f) < screen_bottom + kDiePadding)
+          self->sendMessage(self, "~onFallOff");
       '''
     '~startDropThroughTimer':
       '''{(Object* self)
         self->data_map().set("drop_through_timer", 0.2f);
       '''
   fsm: '@./amy.obj.fsm'
+  acm: '@./amy.obj.acm'
   bdy:
     CharacterVirtual:
       lyr: 'CHARACTER'

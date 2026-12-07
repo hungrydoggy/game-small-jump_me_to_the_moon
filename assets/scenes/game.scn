@@ -15,7 +15,7 @@ Scene:
     'last_placed_platform_y'       : 0
     'last_placed_platform_gap_xscl': 1
     'max_platform_dy_above_screen':  300
-    'min_platform_dy_below_screen': -300
+    'min_platform_dy_below_screen': -50
 
   fnc: '@./game.scn.fnc'
   gtr: '@gpu/game_runner.gtr'
