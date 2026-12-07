@@ -9,7 +9,10 @@ Scene:
 
   dat:
     'bg_width': '$bg_width'
+  
     'player':
+    'key_left_pressed' : false
+    'key_right_pressed': false
 
     'last_placed_platform_x'       : 0
     'last_placed_platform_y'       : 0

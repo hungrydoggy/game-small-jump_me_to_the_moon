@@ -4,6 +4,7 @@
       #include <common/core/log.h>
       #include <common/core/math.h>
       #include <common/core/random.h>
+      #include <common/event/gamepad_event.h>
       #include <common/event/key_event.h>
       #include <common/event/pointer_event.h>
       #include <content/physics/body.h>
@@ -28,20 +29,12 @@
     '%onKeyPressed':
       '''{(Scene* self, KeyEvent* event)
         switch (event->type) {
-          case KeyEventType::KEY_LEFT: {
-            auto player = self->data_map().get<Object*>("player", nullptr);
-            auto input_move_x = player->data_map().get("input_move_x", 0.f);
-            input_move_x = math::clamp(input_move_x - 1.f, -1.f, 1.f);
-            player->data_map().set("input_move_x", input_move_x);
+          case KeyEventType::KEY_LEFT:
+            self->data_map().set("key_left_pressed", true);
             break;
-          }
-          case KeyEventType::KEY_RIGHT: {
-            auto player = self->data_map().get<Object*>("player", nullptr);
-            auto input_move_x = player->data_map().get("input_move_x", 0.f);
-            input_move_x = math::clamp(input_move_x + 1.f, -1.f, 1.f);
-            player->data_map().set("input_move_x", input_move_x);
+          case KeyEventType::KEY_RIGHT:
+            self->data_map().set("key_right_pressed", true);
             break;
-          }
           case KeyEventType::KEY_DOWN: {
             auto player = self->data_map().get<Object*>("player", nullptr);
             player->data_map().set("input_down", true);
@@ -53,24 +46,25 @@
             break;
           }
         }
+
+        // compute input_move_x
+        float input_move_x = 0.f;
+        if (self->data_map().get("key_left_pressed", false))
+          input_move_x += -1.f;
+        if (self->data_map().get("key_right_pressed", false))
+          input_move_x += 1.f;
+        auto player = self->data_map().get<Object*>("player", nullptr);
+        player->data_map().set("input_move_x", input_move_x);
       '''
     '%onKeyReleased':
       '''{(Scene* self, KeyEvent* event)
         switch (event->type) {
-          case KeyEventType::KEY_LEFT: {
-            auto player = self->data_map().get<Object*>("player", nullptr);
-            auto input_move_x = player->data_map().get("input_move_x", 0.f);
-            input_move_x = math::clamp(input_move_x + 1.f, -1.f, 1.f);
-            player->data_map().set("input_move_x", input_move_x);
+          case KeyEventType::KEY_LEFT:
+            self->data_map().set("key_left_pressed", false);
             break;
-          }
-          case KeyEventType::KEY_RIGHT: {
-            auto player = self->data_map().get<Object*>("player", nullptr);
-            auto input_move_x = player->data_map().get("input_move_x", 0.f);
-            input_move_x = math::clamp(input_move_x - 1.f, -1.f, 1.f);
-            player->data_map().set("input_move_x", input_move_x);
+          case KeyEventType::KEY_RIGHT:
+            self->data_map().set("key_right_pressed", false);
             break;
-          }
           case KeyEventType::KEY_DOWN: {
             auto player = self->data_map().get<Object*>("player", nullptr);
             player->data_map().set("input_down", false);
@@ -82,10 +76,35 @@
             break;
           }
         }
+
+        // compute input_move_x
+        float input_move_x = 0.f;
+        if (self->data_map().get("key_left_pressed", false))
+          input_move_x += -1.f;
+        if (self->data_map().get("key_right_pressed", false))
+          input_move_x += 1.f;
+        auto player = self->data_map().get<Object*>("player", nullptr);
+        player->data_map().set("input_move_x", input_move_x);
       '''
     '%onPointerPressed':
       '''{(Scene* self, PointerEvent* event)
         //self->sendMessage("/", hashString64("~onPointerPressed"), event);
+      '''
+    '%onUpdate':
+      '''{(Scene* self, float delta_time)
+        auto& pad_stat = g_project.gamepad_states()[0];
+        if (pad_stat.is_connected) {
+          float input_move_x = pad_stat.axes[(size_t)GamepadAxis::AXIS_LEFT_X];
+          if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_LEFT)
+            input_move_x += -1.f;
+          if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_RIGHT)
+            input_move_x +=  1.f;
+          auto player = self->data_map().get<Object*>("player", nullptr);
+          player->data_map().set("input_move_x", input_move_x);
+
+          player->data_map().set("input_down", (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_DOWN) != 0);
+          player->data_map().set("input_jump", (pad_stat.down_mask & ((uint16_t)GamepadButton::BTN_A | (uint16_t)GamepadButton::BTN_B)) != 0);
+        }
       '''
     'findLowestPlatform':
       '''{(Scene* self)->Object*
