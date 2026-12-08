@@ -156,6 +156,7 @@ Fsm:
               obj->sendMessage(scene  , "~placePlatforms");
               obj->sendMessage(cam_obj, "~moveYTo", dst_y);
             }
+            obj->sendMessage(ch->getGroundObject(), "~onGround");
             return fsm->setCurState("idle");
           }
 

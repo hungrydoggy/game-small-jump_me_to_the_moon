@@ -30,3 +30,13 @@ bool CooldownManager::startCooldown (StringHash64 name_hash) {
     cooldown->start();
     return true;
 }
+
+
+bool CooldownManager::stopCooldown (StringHash64 name_hash) {
+    auto cooldown = findCooldown(name_hash);
+    if (cooldown == nullptr)
+        return false;
+
+    cooldown->stop();
+    return true;
+}

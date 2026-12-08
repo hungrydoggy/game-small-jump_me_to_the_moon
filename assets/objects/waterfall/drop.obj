@@ -1,9 +1,11 @@
 Obj:
   include_part:
     '''{
+      #include <content/physics/body.h>
       #include <content/object.h>
       #include <content/scene.h>
       #include <content/project.h>
+      #include <plugins/cooldown/cooldown_manager.h>
     '''
   neck_part:
     '''{
@@ -18,20 +20,50 @@ Obj:
     base_width: '$base_width'
     one_way_half_h: {'!*':['$base_width', 0.15]}
 
+    cooldown_manager:
+
   fnc:
+    '%onPostLoad':
+      '''{(Object* self)
+        auto cm = self->getTrait<CooldownManager>("CooldownManager");
+        self->data_map().set("cooldown_manager", cm);
+      '''
     '%onUpdate':
       '''{(Object* self, float delta_time)
         auto is_fall_off = self->position().y < self->scene()->main_camera_obj()->position().y + g_project.game_height() * -0.5f - 100.f;
         if (is_fall_off)
           self->is_active_self(false);
       '''
-
+    '~onStartDrop':
+      '''{(Object* self)
+        self->body()->setLinearVelocity({0, 0, 0});
+        auto cm = self->data_map().get<CooldownManager*>("cooldown_manager", nullptr);
+        cm->stopCooldown("pop");
+      '''
+    '~onGround':
+      '''{(Object* self)
+        auto cm = self->data_map().get<CooldownManager*>("cooldown_manager", nullptr);
+        cm->startCooldown("pop");
+      '''
+    '~onPop':
+      '''{(Object* self)
+        self->is_active_self(false);
+      '''
   bdy:
     Body:
       mot: 'DYNAMIC'
       lyr: 'DROP'
-      mlv: 150
+      mlv: 100
       dof: ['TRANSLATIONX', 'TRANSLATIONY']
+  trt:
+    - CooldownManager:
+      'pop':
+        Cooldown:
+          dur: 0.5
+          exp:
+            '''{(CooldownManager* manager)
+              manager->owner()->sendMessage(".", "~onPop");
+            '''
   chl:
     - Obj:
       nam: 'shape'

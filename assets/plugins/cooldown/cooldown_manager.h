@@ -32,6 +32,10 @@ struct Cooldown {
     inline void start () {
         elapsed_time = 0.f;
     }
+
+    inline void stop () {
+        elapsed_time = duration;
+    }
 };
 
 
@@ -60,7 +64,15 @@ public: // methods
         cooldown_map_.forEach(func, user_data);
     }
 
+    inline bool startCooldown (char const* name) {
+        return startCooldown(hashString64(name));
+    }
     bool startCooldown (StringHash64 name_hash);
+
+    inline bool stopCooldown (char const* name) {
+        return stopCooldown(hashString64(name));
+    }
+    bool stopCooldown (StringHash64 name_hash);
 
 
 private: // vars

@@ -3,7 +3,6 @@ FSM:
     '''{
       #include <common/core/random.h>
       #include <common/event/pointer_event.h>
-      #include <content/physics/body.h>
       #include <content/trait/finite_state_machine.h>
       #include <content/project.h>
       #include <content/scene.h>
@@ -79,6 +78,6 @@ FSM:
                   camera_pos.x + 500.f *  0.5f - drop_padding_x
                 );
             drop->position(drop_x, drop_start_y, 0);
-            drop->body()->setLinearVelocity({0, 0, 0});
+            self->sendMessage(drop, "~onStartDrop");
             drop->is_active_self(true);
           '''
