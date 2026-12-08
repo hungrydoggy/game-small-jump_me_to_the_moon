@@ -2,6 +2,7 @@ Scene:
   include_part:
     '''{
       #include <content/object.h>
+      #include <plugins/cooldown/cooldown_manager.h>
     '''
   nam: 'game_scene'
   ref:
@@ -34,6 +35,20 @@ Scene:
   #pdd: false
   fsm: '@./game.scn.fsm'
   chl:
+    - Obj:
+      nam: 'scene_obj'
+      trt:
+        - CooldownManager:
+          'drop':
+            Cooldown:
+              dur: 1
+              elp: 0
+              exp:
+                '''{(CooldownManager* manager, Cooldown* self)
+                  manager->owner()->sendMessage("/", "~dropDrop");
+                  self->elapsed_time = 0.f;
+                '''
+
     - '@objects/waterfall/bg.obj':
       nam: 'bg'
 

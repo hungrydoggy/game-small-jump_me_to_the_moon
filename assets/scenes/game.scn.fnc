@@ -94,16 +94,20 @@
       '''{(Scene* self, float delta_time)
         auto& pad_stat = g_project.gamepad_states()[0];
         if (pad_stat.is_connected) {
-          float input_move_x = pad_stat.axes[(size_t)GamepadAxis::AXIS_LEFT_X];
+          auto player = self->data_map().get<Object*>("player", nullptr);
+          auto input_move_x = player->data_map().get("input_move_x", 0.f  );
+          auto input_down   = player->data_map().get("input_down"  , false);
+          auto input_jump   = player->data_map().get("input_jump"  , false);
+
+          input_move_x += pad_stat.axes[(size_t)GamepadAxis::AXIS_LEFT_X];
           if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_LEFT)
             input_move_x += -1.f;
           if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_RIGHT)
             input_move_x +=  1.f;
-          auto player = self->data_map().get<Object*>("player", nullptr);
           player->data_map().set("input_move_x", input_move_x);
 
-          player->data_map().set("input_down", (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_DOWN) != 0);
-          player->data_map().set("input_jump", (pad_stat.pressed_mask & ((uint16_t)GamepadButton::BTN_A | (uint16_t)GamepadButton::BTN_B)) != 0);
+          player->data_map().set("input_down", input_down || (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_DOWN) != 0);
+          player->data_map().set("input_jump", input_jump || (pad_stat.pressed_mask & ((uint16_t)GamepadButton::BTN_A | (uint16_t)GamepadButton::BTN_B)) != 0);
         }
       '''
     'findLowestPlatform':
@@ -187,30 +191,4 @@
         self->data_map().set("last_placed_platform_x"       , x       );
         self->data_map().set("last_placed_platform_y"       , y       );
         self->data_map().set("last_placed_platform_gap_xscl", gap_xscl);
-      '''
-    '~dropDrop':
-      '''{(Scene* self)
-
-        auto drop_start_dy_above_screen = self->data_map().get("drop_start_dy_above_screen",  300.f);
-        auto min_drop_dy_below_screen   = self->data_map().get("min_drop_dy_below_screen"  , -100.f);
-        auto drop_padding_x             = self->data_map().get("drop_padding_x"            ,  100.f);
-
-        auto& camera_pos = self->main_camera_obj()->position();
-        auto drop_start_y = camera_pos.y + g_project.game_height() * 0.5f + drop_start_dy_above_screen;
-
-
-        // place drops
-        auto drops_obj = self->findChild("drops");
-        auto drop = drops_obj->findFirstInactiveChild();
-        if (drop == nullptr)
-          return;
-
-        float drop_x =
-            Random::draw(
-              camera_pos.x + g_project.game_width() * -0.5f + drop_padding_x,
-              camera_pos.x + g_project.game_width() *  0.5f - drop_padding_x
-            );
-        drop->position(drop_x, drop_start_y, 0);
-        drop->body()->setLinearVelocity({0, 0, 0});
-        drop->is_active_self(true);
       '''

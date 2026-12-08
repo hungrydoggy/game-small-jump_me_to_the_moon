@@ -13,10 +13,11 @@
 using namespace fun_gate;
 
 struct Cooldown;
+struct CooldownManager;
 struct CooldownManagerDef;
 
-using OnCooldownUpdateFunc = void (*) (Cooldown* self, float delta_time);
-using OnCooldownExpireFunc = void (*) (Cooldown* self);
+using OnCooldownUpdateFunc = void (*) (CooldownManager* manager, Cooldown* self, float delta_time);
+using OnCooldownExpireFunc = void (*) (CooldownManager* manager, Cooldown* self);
 
 
 struct Cooldown {

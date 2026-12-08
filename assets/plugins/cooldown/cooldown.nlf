@@ -13,7 +13,7 @@ ObjectFormat:
       formats:
         - ValueFormat:
           type: 'Value'
-          sub_type: 'float'
+          sub_type: 'number'
           on_load:
             '''{(CooldownDef* result, FormatContext* ctx, ContentHandle content)
               result->time_scale = content->asValue<float>();
@@ -25,22 +25,22 @@ ObjectFormat:
       formats:
         - ValueFormat:
           type: 'Value'
-          sub_type: 'float'
+          sub_type: 'number'
           on_load:
             '''{(CooldownDef* result, FormatContext* ctx, ContentHandle content)
               result->duration = content->asValue<float>();
             '''
     - AttributeFormat:
-      full_name: 'duration'
-      short_name: 'dur'
-      is_essential: true
+      full_name: 'elapsed_time'
+      short_name: 'elp'
+      is_essential: false
       formats:
         - ValueFormat:
           type: 'Value'
-          sub_type: 'float'
+          sub_type: 'number'
           on_load:
             '''{(CooldownDef* result, FormatContext* ctx, ContentHandle content)
-              result->duration = content->asValue<float>();
+              result->elapsed_time = content->asValue<float>();
             '''
 
     - AttributeFormat:
@@ -50,8 +50,10 @@ ObjectFormat:
       formats:
         - CodeFormat:
           return_type: 'void'
-          default_return_value: '__pr_delta_time'
           parameters:
+            -
+              type: 'CooldownManager*'
+              name: 'manager'
             -
               type: 'Cooldown*'
               name: 'self'
@@ -70,8 +72,10 @@ ObjectFormat:
       formats:
         - CodeFormat:
           return_type: 'void'
-          default_return_value: '__pr_delta_time'
           parameters:
+            -
+              type: 'CooldownManager*'
+              name: 'manager'
             -
               type: 'Cooldown*'
               name: 'self'

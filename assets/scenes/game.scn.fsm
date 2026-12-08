@@ -1,9 +1,20 @@
 FSM:
   include_part:
     '''{
+      #include <common/core/random.h>
       #include <common/event/pointer_event.h>
+      #include <content/physics/body.h>
       #include <content/trait/finite_state_machine.h>
+      #include <content/project.h>
       #include <content/scene.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+
+        extern Project g_project;
+
+      } // namespace fun_gate
     '''
   sta: 'stage_gen'
   stt:
@@ -43,5 +54,31 @@ FSM:
         '''
       msg:
         '~onPointerPressed':
-          '''{(Object* self, PointerEvent* event)
+          '''{(Scene* self, PointerEvent* event)
+          '''
+        '~dropDrop':
+          '''{(Scene* self)
+
+            auto drop_start_dy_above_screen = self->data_map().get("drop_start_dy_above_screen",  300.f);
+            auto min_drop_dy_below_screen   = self->data_map().get("min_drop_dy_below_screen"  , -100.f);
+            auto drop_padding_x             = self->data_map().get("drop_padding_x"            ,  100.f);
+
+            auto& camera_pos = self->main_camera_obj()->position();
+            auto drop_start_y = camera_pos.y + g_project.game_height() * 0.5f + drop_start_dy_above_screen;
+
+
+            // place drops
+            auto drops_obj = self->findChild("drops");
+            auto drop = drops_obj->findFirstInactiveChild();
+            if (drop == nullptr)
+              return;
+
+            float drop_x =
+                Random::draw(
+                  camera_pos.x + 500.f * -0.5f + drop_padding_x,
+                  camera_pos.x + 500.f *  0.5f - drop_padding_x
+                );
+            drop->position(drop_x, drop_start_y, 0);
+            drop->body()->setLinearVelocity({0, 0, 0});
+            drop->is_active_self(true);
           '''

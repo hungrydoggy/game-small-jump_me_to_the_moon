@@ -9,6 +9,7 @@ ObjectFormat:
       #include <plugins/cooldown/cooldown_manager_def.h>
     '''
   result_class: 'CooldownManagerDef'
+  groups: ['TraitGroup']
   pre_node_load:
     '''{(CooldownManagerDef* result, LoaderContext* ctx, Node* node)
       RelArrayOp::createArray(&result->cooldown_map_kv_pairs, (ecs::StackAllocator*)ctx->stack_allocator, node->object()->size());
