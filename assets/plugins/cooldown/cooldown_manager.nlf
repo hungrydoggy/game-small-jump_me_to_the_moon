@@ -1,0 +1,44 @@
+ObjectFormat:
+  full_name: 'CooldownManager'
+  include_part:
+    '''{
+      #include <inttypes.h>
+
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <plugins/cooldown/cooldown_manager_def.h>
+    '''
+  result_class: 'CooldownManagerDef'
+  pre_node_load:
+    '''{(CooldownManagerDef* result, LoaderContext* ctx, Node* node)
+      RelArrayOp::createArray(&result->cooldown_map_kv_pairs, (ecs::StackAllocator*)ctx->stack_allocator, node->object()->size());
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: '*'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'Cooldown'
+          on_load:
+            '''{(
+                  FormatContext* ctx,
+                  CooldownManagerDef* result,
+                  NodeHandle node,
+                  ContentHandle content,
+                )
+              auto cooldown_def =
+                  ecs::StackAllocatorOp::push(
+                    (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                  );
+              ctx->callResultDefaultCtor(cooldown_def, node, content);
+
+              auto idx = node->object()->findChildIdx(content.get());
+              auto& kv_pair = result->cooldown_map_kv_pairs[idx];
+              auto& key = node->object()->keys()[idx];
+              RelStringOp::set(&kv_pair.key, (ecs::StackAllocator*)ctx->stack_allocator, key.data(), key.length());
+              kv_pair.value.setOffset(cooldown_def);
+
+              return ctx->loadSubNode(kv_pair.value.get(), node, content);
+            '''

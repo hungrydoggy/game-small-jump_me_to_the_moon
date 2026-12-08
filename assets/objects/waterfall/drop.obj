@@ -1,0 +1,62 @@
+Obj:
+  include_part:
+    '''{
+      #include <content/object.h>
+      #include <content/scene.h>
+      #include <content/project.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+        extern Project g_project;
+      } // namespace fun_gate
+    '''
+  ref:
+    base_width: {'$base_width': 50}
+
+  dat:
+    base_width: '$base_width'
+    one_way_half_h: {'!*':['$base_width', 0.15]}
+
+  bdy:
+    Body:
+      mot: 'DYNAMIC'
+      lyr: 'DROP'
+  chl:
+    - Obj:
+      nam: 'shape'
+      rot: [0, 0, 90]
+      shp:
+        #- Box:
+        #  hsz: ['!*':['$base_width', 0.15], '!*':['$base_width', 0.57], 1]
+        - Capsule:
+          hhc: {'!*':['$base_width', 0.35]}
+          rad: {'!*':['$base_width', 0.15]}
+    - Obj:
+      nam: 'view'
+      acm:
+        ActionMap:
+          '%onInit':
+            Sequence:
+              rpt: -1
+              chl:
+                - ScaleTo:
+                  dur: 0.5
+                  val: [1.1, 0.9, 1]
+                - ScaleTo:
+                  dur: 0.5
+                  val: [1, 1.05, 1]
+      vie:
+        Sprite:
+          dur: 8
+          tex: 'textures/waterfall/drop.png'
+          siz: ['$base_width', 0]
+          pvt: [0.5, 0.5]
+          mat: 'TRANSPARENT'
+          rpt: -1
+          cel:
+            '!seq.map':
+              src: {'!seq.intSeq':{'end':2}}
+              nod:
+                Cell:
+                  reg: {'!reg.grid':[1, 2, '$e']}

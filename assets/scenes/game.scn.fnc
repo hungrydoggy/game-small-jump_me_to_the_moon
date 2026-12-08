@@ -188,3 +188,29 @@
         self->data_map().set("last_placed_platform_y"       , y       );
         self->data_map().set("last_placed_platform_gap_xscl", gap_xscl);
       '''
+    '~dropDrop':
+      '''{(Scene* self)
+
+        auto drop_start_dy_above_screen = self->data_map().get("drop_start_dy_above_screen",  300.f);
+        auto min_drop_dy_below_screen   = self->data_map().get("min_drop_dy_below_screen"  , -100.f);
+        auto drop_padding_x             = self->data_map().get("drop_padding_x"            ,  100.f);
+
+        auto& camera_pos = self->main_camera_obj()->position();
+        auto drop_start_y = camera_pos.y + g_project.game_height() * 0.5f + drop_start_dy_above_screen;
+
+
+        // place drops
+        auto drops_obj = self->findChild("drops");
+        auto drop = drops_obj->findFirstInactiveChild();
+        if (drop == nullptr)
+          return;
+
+        float drop_x =
+            Random::draw(
+              camera_pos.x + g_project.game_width() * -0.5f + drop_padding_x,
+              camera_pos.x + g_project.game_width() *  0.5f - drop_padding_x
+            );
+        drop->position(drop_x, drop_start_y, 0);
+        drop->body()->setLinearVelocity({0, 0, 0});
+        drop->is_active_self(true);
+      '''

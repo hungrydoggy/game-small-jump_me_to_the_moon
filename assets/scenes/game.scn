@@ -19,6 +19,9 @@ Scene:
     'last_placed_platform_gap_xscl': 1
     'max_platform_dy_above_screen':  300
     'min_platform_dy_below_screen': -50
+    'drop_start_dy_above_screen'  :  300
+    'min_drop_dy_below_screen'    : -100
+    'drop_padding_x'              :  100
 
   fnc: '@./game.scn.fnc'
   gtr: '@gpu/game_runner.gtr'
@@ -46,9 +49,27 @@ Scene:
       pos: [0, 0, 1]
       chl:
         '!seq.map':
-          src: {'!seq.intSeq':{'end': 50}}
+          src: {'!seq.intSeq':{'end': 30}}
           nod:
             '@objects/waterfall/platform.0.obj':
+              atv: false
+              nam: {'!toStr':'$e'}
+
+    - Obj:
+      nam: 'drops'
+      ref:
+        'base_width': 50
+      dat:
+        'gap_min_x': 100
+        'gap_max_x': 150
+        'gap_min_y': 50
+        'gap_max_y': 100
+      pos: [0, 0, 2]
+      chl:
+        '!seq.map':
+          src: {'!seq.intSeq':{'end': 30}}
+          nod:
+            '@objects/waterfall/drop.obj':
               atv: false
               nam: {'!toStr':'$e'}
 

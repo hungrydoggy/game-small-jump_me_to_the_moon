@@ -1,0 +1,82 @@
+ObjectFormat:
+  full_name: 'Cooldown'
+  include_part:
+    '''{
+      #include <plugins/cooldown/cooldown_def.h>
+    '''
+  result_class: 'CooldownDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'time_scale'
+      short_name: 'tsc'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'float'
+          on_load:
+            '''{(CooldownDef* result, FormatContext* ctx, ContentHandle content)
+              result->time_scale = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'duration'
+      short_name: 'dur'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'float'
+          on_load:
+            '''{(CooldownDef* result, FormatContext* ctx, ContentHandle content)
+              result->duration = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'duration'
+      short_name: 'dur'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'float'
+          on_load:
+            '''{(CooldownDef* result, FormatContext* ctx, ContentHandle content)
+              result->duration = content->asValue<float>();
+            '''
+
+    - AttributeFormat:
+      full_name: 'on_update'
+      short_name: 'upd'
+      is_essential: false
+      formats:
+        - CodeFormat:
+          return_type: 'void'
+          default_return_value: '__pr_delta_time'
+          parameters:
+            -
+              type: 'Cooldown*'
+              name: 'self'
+            -
+              type: 'float'
+              name: 'delta_time'
+          on_load:
+            '''{(CooldownDef* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              result->on_update = { code->file_path_hash(), code->index() };
+            '''
+    - AttributeFormat:
+      full_name: 'on_expire'
+      short_name: 'exp'
+      is_essential: false
+      formats:
+        - CodeFormat:
+          return_type: 'void'
+          default_return_value: '__pr_delta_time'
+          parameters:
+            -
+              type: 'Cooldown*'
+              name: 'self'
+          on_load:
+            '''{(CooldownDef* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              result->on_expire = { code->file_path_hash(), code->index() };
+            '''
