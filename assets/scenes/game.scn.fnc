@@ -103,7 +103,7 @@
           player->data_map().set("input_move_x", input_move_x);
 
           player->data_map().set("input_down", (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_DOWN) != 0);
-          player->data_map().set("input_jump", (pad_stat.down_mask & ((uint16_t)GamepadButton::BTN_A | (uint16_t)GamepadButton::BTN_B)) != 0);
+          player->data_map().set("input_jump", (pad_stat.pressed_mask & ((uint16_t)GamepadButton::BTN_A | (uint16_t)GamepadButton::BTN_B)) != 0);
         }
       '''
     'findLowestPlatform':
