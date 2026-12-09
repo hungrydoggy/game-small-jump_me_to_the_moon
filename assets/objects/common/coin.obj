@@ -20,7 +20,7 @@ Obj:
   dat:
     'type'     : 'coin'
     'value'    : 1
-    'is)gained': false
+    'is_gained': false
 
   fnc:
     '%onUpdate':
@@ -38,7 +38,8 @@ Obj:
       '''{(Object* self)
         self->is_active_self(false);
         if (self->data_map().get("is_gained", true) == false) {
-          self->sendMessage(self->scene(), "~scoreUp", self->data_map().get("value", 0));
+          self->sendMessage(self->scene(), "~coinUp" , self->data_map().get("value", 0));
+          self->sendMessage(self->scene(), "~scoreUp", self->data_map().get("value", 0) * 100);
           self->data_map().set("is_gained", true);
         }
       '''
@@ -63,6 +64,7 @@ Obj:
           tex: 'textures/coin.png'
           siz: ['$base_width', 0]
           pvt: [0.5, 0.5]
+          mat: 'TRANSPARENT'
           cel:
             - Cell:
               reg: ['!*':[0, '$img_w'], 0, '$img_w', 1]

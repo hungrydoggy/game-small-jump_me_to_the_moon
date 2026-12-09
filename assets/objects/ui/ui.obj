@@ -8,13 +8,17 @@ Obj:
       #include <content/scene.h>
     '''
   dat:
-    'score_text_obj':
+    'score_txt_obj':
+    'life_txt_obj':
+    'coin_txt_obj':
     'height_meter_obj':
 
   fnc:
     '%onPostLoad':
       '''{(Object* self)
-        self->data_map().set("score_text_obj"  , self->findByPath("./score_text"));
+        self->data_map().set("score_txt_obj"   , self->findByPath("./score_txt"   ));
+        self->data_map().set("life_txt_obj"    , self->findByPath("./life_txt"    ));
+        self->data_map().set("coin_txt_obj"    , self->findByPath("./coin_txt"    ));
         self->data_map().set("height_meter_obj", self->findByPath("./height_meter"));
       '''
     '~refresh':
@@ -23,14 +27,36 @@ Obj:
         auto& scene_data_map = self->scene()->data_map();
 
 
-        auto score_text_obj = data_map.get<Object*>("score_text_obj", nullptr);
-        if (score_text_obj) {
+        auto score_txt_obj = data_map.get<Object*>("score_txt_obj", nullptr);
+        if (score_txt_obj) {
           std::stringstream ss;
           ss << "SCORE: " << scene_data_map.get("score", 0);
           auto score_txt_str = ss.str();
 
-          auto score_txt_tvd = (TextViewData*)score_text_obj->view_data();
+          auto score_txt_tvd = (TextViewData*)score_txt_obj->view_data();
           score_txt_tvd->setText(score_txt_str.data(), score_txt_str.length());
+        }
+
+
+        auto life_txt_obj = data_map.get<Object*>("life_txt_obj", nullptr);
+        if (life_txt_obj) {
+          std::stringstream ss;
+          ss << scene_data_map.get("life", 0);
+          auto life_txt_str = ss.str();
+
+          auto life_txt_tvd = (TextViewData*)life_txt_obj->view_data();
+          life_txt_tvd->setText(life_txt_str.data(), life_txt_str.length());
+        }
+
+
+        auto coin_txt_obj = data_map.get<Object*>("coin_txt_obj", nullptr);
+        if (coin_txt_obj) {
+          std::stringstream ss;
+          ss << scene_data_map.get("coin", 0);
+          auto coin_txt_str = ss.str();
+
+          auto coin_txt_tvd = (TextViewData*)coin_txt_obj->view_data();
+          coin_txt_tvd->setText(coin_txt_str.data(), coin_txt_str.length());
         }
 
 
@@ -43,7 +69,7 @@ Obj:
       '''
   chl:
     - Obj:
-      nam: 'score_text'
+      nam: 'score_txt'
       pos: [0, '!+':['$half_game_height', -20], 1]
       col: {'!col.cod':'fbe9c2'}
       ref:
@@ -61,9 +87,66 @@ Obj:
           shc: '$outline_color'
           sho: [0.5, -0.5]
 
+    - Obj:
+      nam: 'life_txt'
+      pos: ['!+':['!-':'$half_game_width', 60], '!+':['$half_game_height', -20], 1]
+      col: {'!col.cod':'fbe9c2'}
+      ref:
+        'outline_color': {'!col.cod':'1c0000'}
+      vie:
+        Text:
+          fnt: 'fonts/noto_sans.b.fnt.mtsdf.bin'
+          siz: 25
+          txt: '00'
+          max: 3
+          pvt: [0.5, 0.5]
+          olw: 3
+          olc: '$outline_color'
+          shs: 5
+          shc: '$outline_color'
+          sho: [0.5, -0.5]
+      chl:
+        - Obj:
+          pos: [-35, -3, 0]
+          vie:
+            Image:
+              tex: 'textures/ui/life.png'
+              siz: [30, 0]
+              pvt: [0.5, 0.5]
+              mat: 'TRANSPARENT'
+
+    - Obj:
+      nam: 'coin_txt'
+      pos: ['!+':['$half_game_width', -25], '!+':['$half_game_height', -20], 1]
+      col: {'!col.cod':'fbe9c2'}
+      ref:
+        'outline_color': {'!col.cod':'1c0000'}
+      vie:
+        Text:
+          fnt: 'fonts/noto_sans.b.fnt.mtsdf.bin'
+          siz: 25
+          txt: '00'
+          max: 2
+          pvt: [0.5, 0.5]
+          olw: 3
+          olc: '$outline_color'
+          shs: 5
+          shc: '$outline_color'
+          sho: [0.5, -0.5]
+      chl:
+        - Obj:
+          pos: [-35, -3, 0]
+          vie:
+            Image:
+              tex: 'textures/coin.png'
+              reg: [0.2, 0, 0.2, 1]
+              siz: [30, 0]
+              pvt: [0.5, 0.5]
+              mat: 'TRANSPARENT'
+
     - '@./height_meter.obj':
       nam: 'height_meter'
       ref:
         'base_width': 100
-        'height': {'!+':['$game_height', -10]}
+        'height': {'!+':['$game_height', -50]}
       pos: ['!-':'$half_game_width', '!-':'$half_game_height', 0]

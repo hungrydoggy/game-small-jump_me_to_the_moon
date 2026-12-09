@@ -158,8 +158,8 @@ Fsm:
             if (cam_y < dst_y) {
               obj->sendMessage(scene  , "~placePlatforms");
               obj->sendMessage(cam_obj, "~moveYTo", dst_y);
-              obj->sendMessage("/camera/ui", "~refresh");
             }
+            obj->sendMessage("/camera/ui", "~refresh");
             obj->sendMessage(ch->getGroundObject(), "~onGround");
             return fsm->setCurState("idle");
           }
@@ -180,6 +180,7 @@ Fsm:
         '~onFallOff':
           '''{(Object* self)
             self->fsm()->setCurState("fall_off");
+            self->sendMessage(self->scene(), "~lifeUp", -1);
           '''
     - FsmState:
       nam: 'fall_off'

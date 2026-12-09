@@ -30,6 +30,8 @@ Scene:
 
     'goal_height': 2000
     'score': 0
+    'life' : 5
+    'coin' : 0
 
   fnc: '@./game.scn.fnc'
   gtr: '@gpu/game_runner.gtr'

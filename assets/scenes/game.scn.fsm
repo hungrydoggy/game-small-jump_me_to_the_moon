@@ -110,9 +110,24 @@ FSM:
         '~scoreUp':
           '''{(Scene* self, int delta_score)
             auto score = self->data_map().get("score", 0);
-            score += delta_score;
+            score = math::max(0, score + delta_score);
             self->data_map().set("score", score);
-            LOG_VAR(%d, score);
+
+            self->sendMessage("./camera/ui", "~refresh");
+          '''
+        '~coinUp':
+          '''{(Scene* self, int delta_coin)
+            auto coin = self->data_map().get("coin", 0);
+            coin = math::max(0, coin + delta_coin);
+            self->data_map().set("coin", coin);
+
+            self->sendMessage("./camera/ui", "~refresh");
+          '''
+        '~lifeUp':
+          '''{(Scene* self, int delta_life)
+            auto life = self->data_map().get("life", 0);
+            life = math::max(0, life + delta_life);
+            self->data_map().set("life", life);
 
             self->sendMessage("./camera/ui", "~refresh");
           '''
