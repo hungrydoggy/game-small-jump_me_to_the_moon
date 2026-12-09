@@ -1,0 +1,30 @@
+Obj:
+  ref:
+    'base_width': {'$base_width': 100}
+    'rope_start_y': {'!/':['!*':['$base_width', 198.0], 455.0]}
+    'rope_height' : {'!/':['!*':['$base_width',  37.0], 455.0]}
+  chl:
+    - Obj:
+      nam: 'ropes'
+      chl:
+        '!seq.map':
+          src: {'!seq.intSeq':{'end':5}}
+          nod:
+            Obj:
+              nam: {'!+':['rope.', '!toStr':'$e']}
+              pos: [0, '!+':['$rope_start_y', '!*':['$rope_height', '$e']], '!*':['$e', 0.01]]
+              vie:
+                Image:
+                  tex: 'textures/ui/height_meter.rope.png'
+                  siz: ['$base_width', 0]
+                  pvt: [0, 0]
+                  mat: 'TRANSPARENT'
+    - Obj:
+      nam: 'bottom'
+      pos: [0, 0, 0.1]
+      vie:
+        Image:
+          tex: 'textures/ui/height_meter.bottom.png'
+          siz: ['$base_width', 0]
+          pvt: [0, 0]
+          mat: 'TRANSPARENT'
