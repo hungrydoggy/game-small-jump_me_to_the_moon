@@ -24,6 +24,8 @@ Scene:
     'min_drop_dy_below_screen'    : -100
     'drop_padding_x'              :  100
 
+    'score': 0
+
   fnc: '@./game.scn.fnc'
   gtr: '@gpu/game_runner.gtr'
   phy:

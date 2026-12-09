@@ -107,3 +107,10 @@ FSM:
             self->sendMessage(coin, "~onStartDrop");
             coin->is_active_self(true);
           '''
+        '~scoreUp':
+          '''{(Scene* self, int delta_score)
+            auto score = self->data_map().get("score", 0);
+            score += delta_score;
+            self->data_map().set("score", score);
+            LOG_VAR(%d, score);
+          '''
