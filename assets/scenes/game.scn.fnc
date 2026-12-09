@@ -95,11 +95,11 @@
         auto& pad_stat = g_project.gamepad_states()[0];
         if (pad_stat.is_connected) {
           auto player = self->data_map().get<Object*>("player", nullptr);
-          auto input_move_x = player->data_map().get("input_move_x", 0.f  );
+          //auto input_move_x = player->data_map().get("input_move_x", 0.f  );
           auto input_down   = player->data_map().get("input_down"  , false);
           auto input_jump   = player->data_map().get("input_jump"  , false);
 
-          input_move_x += pad_stat.axes[(size_t)GamepadAxis::AXIS_LEFT_X];
+          auto input_move_x = pad_stat.axes[(size_t)GamepadAxis::AXIS_LEFT_X];
           if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_LEFT)
             input_move_x += -1.f;
           if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_RIGHT)
