@@ -147,7 +147,7 @@ Fsm:
 
           auto ch = obj->character_virtual();
           if (ch->isSupported()) {
-            constexpr float kCamYAdder = 100.f;
+            constexpr float kCamYAdder = 60.f;
             auto scene = obj->scene();
             auto cam_obj = scene->main_camera_obj();
             auto cam_y = cam_obj->position().y;

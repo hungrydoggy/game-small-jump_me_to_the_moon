@@ -113,4 +113,6 @@ FSM:
             score += delta_score;
             self->data_map().set("score", score);
             LOG_VAR(%d, score);
+
+            self->sendMessage("./camera/ui", "~refresh");
           '''

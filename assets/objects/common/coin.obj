@@ -18,8 +18,9 @@ Obj:
     max_vel: {'$max_vel': 50}
 
   dat:
-    'type' : 'coin'
-    'value': 1
+    'type'     : 'coin'
+    'value'    : 1
+    'is)gained': false
 
   fnc:
     '%onUpdate':
@@ -31,11 +32,15 @@ Obj:
     '~onStartDrop':
       '''{(Object* self)
         self->body()->setLinearVelocity({0, 0, 0});
+        self->data_map().set("is_gained", false);
       '''
     '~onGain':
       '''{(Object* self)
         self->is_active_self(false);
-        self->sendMessage(self->scene(), "~scoreUp", self->data_map().get("value", 0));
+        if (self->data_map().get("is_gained", true) == false) {
+          self->sendMessage(self->scene(), "~scoreUp", self->data_map().get("value", 0));
+          self->data_map().set("is_gained", true);
+        }
       '''
 
   bdy:

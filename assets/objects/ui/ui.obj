@@ -1,0 +1,52 @@
+Obj:
+  include_part:
+    '''{
+      #include <sstream>
+
+      #include <content/view/text_view_data.h>
+      #include <content/object.h>
+      #include <content/scene.h>
+    '''
+  dat:
+    'score_text_obj':
+
+  fnc:
+    '%onPostLoad':
+      '''{(Object* self)
+        self->data_map().set("score_text_obj", self->findByPath("./score_text"));
+      '''
+    '~refresh':
+      '''{(Object* self)
+        auto& data_map       = self->data_map();
+        auto& scene_data_map = self->scene()->data_map();
+
+        auto score_text_obj = data_map.get<Object*>("score_text_obj", nullptr);
+        LOG_VAR(%u, score_text_obj);
+        if (score_text_obj != nullptr) {
+          std::stringstream ss;
+          ss << "SCORE: " << scene_data_map.get("score", 0);
+          auto score_txt_str = ss.str();
+
+          auto score_txt_tvd = (TextViewData*)score_text_obj->view_data();
+          score_txt_tvd->setText(score_txt_str.data(), score_txt_str.length());
+        }
+      '''
+  chl:
+    - Obj:
+      nam: 'score_text'
+      pos: [0, '!+':['$half_game_height', -20], 1]
+      col: {'!col.cod':'fbe9c2'}
+      ref:
+        'outline_color': {'!col.cod':'1c0000'}
+      vie:
+        Text:
+          fnt: 'fonts/noto_sans.b.fnt.mtsdf.bin'
+          siz: 25
+          txt: 'SCORE: 0'
+          max: 20
+          pvt: [0.5, 0.5]
+          olw: 3
+          olc: '$outline_color'
+          shs: 5
+          shc: '$outline_color'
+          sho: [0.5, -0.5]
