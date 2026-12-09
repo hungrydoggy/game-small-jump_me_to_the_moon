@@ -81,3 +81,29 @@ FSM:
             self->sendMessage(drop, "~onStartDrop");
             drop->is_active_self(true);
           '''
+        '~dropCoin':
+          '''{(Scene* self)
+
+            auto drop_start_dy_above_screen = self->data_map().get("drop_start_dy_above_screen",  300.f);
+            auto min_drop_dy_below_screen   = self->data_map().get("min_drop_dy_below_screen"  , -100.f);
+            auto drop_padding_x             = self->data_map().get("drop_padding_x"            ,  100.f);
+
+            auto& camera_pos = self->main_camera_obj()->position();
+            auto drop_start_y = camera_pos.y + g_project.game_height() * 0.5f + drop_start_dy_above_screen;
+
+
+            // place coins
+            auto coins_obj = self->findChild("coins");
+            auto coin = coins_obj->findFirstInactiveChild();
+            if (coin == nullptr)
+              return;
+
+            float drop_x =
+                Random::draw(
+                  camera_pos.x + 500.f * -0.5f + drop_padding_x,
+                  camera_pos.x + 500.f *  0.5f - drop_padding_x
+                );
+            coin->position(drop_x, drop_start_y, 0);
+            self->sendMessage(coin, "~onStartDrop");
+            coin->is_active_self(true);
+          '''

@@ -32,7 +32,7 @@ Scene:
       dof: ['PLANE2D']
       gra: [0, '!*':[-9.8, 1.2], 0]
       ccl: '@physics/player_character_contact_listener.ccl'
-  pdd: false
+  #pdd: false
   fsm: '@./game.scn.fsm'
   chl:
     - Obj:
@@ -46,6 +46,15 @@ Scene:
               exp:
                 '''{(CooldownManager* manager, Cooldown* self)
                   manager->owner()->sendMessage("/", "~dropDrop");
+                  self->elapsed_time = 0.f;
+                '''
+          'coin':
+            Cooldown:
+              dur: 4
+              elp: 0
+              exp:
+                '''{(CooldownManager* manager, Cooldown* self)
+                  manager->owner()->sendMessage("/", "~dropCoin");
                   self->elapsed_time = 0.f;
                 '''
 
@@ -74,17 +83,27 @@ Scene:
       nam: 'drops'
       ref:
         'base_width': 50
-      dat:
-        'gap_min_x': 100
-        'gap_max_x': 150
-        'gap_min_y': 50
-        'gap_max_y': 100
+        'max_vel'   : 70
       pos: [0, 0, 2]
       chl:
         '!seq.map':
           src: {'!seq.intSeq':{'end': 30}}
           nod:
             '@objects/waterfall/drop.obj':
+              atv: false
+              nam: {'!toStr':'$e'}
+
+    - Obj:
+      nam: 'coins'
+      ref:
+        'base_width': 40
+        'max_vel'   : 50
+      pos: [0, 0, 3]
+      chl:
+        '!seq.map':
+          src: {'!seq.intSeq':{'end': 30}}
+          nod:
+            '@objects/common/coin.obj':
               atv: false
               nam: {'!toStr':'$e'}
 

@@ -31,9 +31,12 @@ App:
           name: 'DROP'
           broadphase: 'DYNAMIC'
         - PhysicsLayer:
+          name: 'COIN'
+          broadphase: 'DYNAMIC'
+        - PhysicsLayer:
           name: 'CHARACTER'
           broadphase: 'DYNAMIC'
-          collides_with: ['GROUND', 'PLATFORM', 'DROP']
+          collides_with: ['GROUND', 'PLATFORM', 'DROP', 'COIN']
 
   windows:
     PlatformSetting:

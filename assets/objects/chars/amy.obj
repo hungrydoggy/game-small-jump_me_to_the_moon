@@ -49,6 +49,14 @@ Obj:
         if (self->position().y + self->data_map().get("top_offset", 0.f) < screen_bottom + kDiePadding)
           self->sendMessage(self, "~onFallOff");
       '''
+    '%onCharacterVirtualContact':
+      '''{(Object* self, Object* opposite, PhysicsCharacterContactEvent* event)
+        if (opposite->data_map().get("type", "") == "coin") {
+          LOG("coin!!");
+          self->sendMessage(opposite, "~onGain");
+        }
+
+      '''
     '~startDropThroughTimer':
       '''{(Object* self)
         self->data_map().set("drop_through_timer", 0.2f);

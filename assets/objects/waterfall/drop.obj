@@ -15,6 +15,7 @@ Obj:
     '''
   ref:
     base_width: {'$base_width': 50}
+    max_vel: {'$max_vel': 70}
 
   dat:
     base_width: '$base_width'
@@ -53,7 +54,7 @@ Obj:
     Body:
       mot: 'DYNAMIC'
       lyr: 'DROP'
-      mlv: 70
+      mlv: '$max_vel'
       dof: ['TRANSLATIONX', 'TRANSLATIONY']
   trt:
     - CooldownManager:

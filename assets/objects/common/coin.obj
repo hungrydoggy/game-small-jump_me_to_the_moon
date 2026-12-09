@@ -1,0 +1,80 @@
+Obj:
+  include_part:
+    '''{
+      #include <content/physics/body.h>
+      #include <content/object.h>
+      #include <content/scene.h>
+      #include <content/project.h>
+    '''
+  neck_part:
+    '''{
+      namespace fun_gate {
+        extern Project g_project;
+      } // namespace fun_gate
+    '''
+  nam: 'coin'
+  ref:
+    'base_width': {'$base_width': 50}
+    max_vel: {'$max_vel': 50}
+
+  dat:
+    'type' : 'coin'
+    'value': 1
+
+  fnc:
+    '%onUpdate':
+      '''{(Object* self, float delta_time)
+        auto is_fall_off = self->position().y < self->scene()->main_camera_obj()->position().y + g_project.game_height() * -0.5f - 100.f;
+        if (is_fall_off)
+          self->is_active_self(false);
+      '''
+    '~onStartDrop':
+      '''{(Object* self)
+        self->body()->setLinearVelocity({0, 0, 0});
+      '''
+    '~onGain':
+      '''{(Object* self)
+        self->is_active_self(false);
+        self->sendMessage(self->scene(), "~scoreUp", self->data_map().get("value", 0));
+      '''
+
+  bdy:
+    Body:
+      mot: 'DYNAMIC'
+      lyr: 'COIN'
+      sen: true
+      mlv: '$max_vel'
+  shp:
+    - Sphere:
+      rad: {'!*':['$base_width', 0.5]}
+  chl:
+    - Obj:
+      nam: 'view'
+      vie:
+        Sprite:
+          ref:
+            img_w: {'!/':[1, 5.0]}
+          dur: 4
+          tex: 'textures/coin.png'
+          siz: ['$base_width', 0]
+          pvt: [0.5, 0.5]
+          cel:
+            - Cell:
+              reg: ['!*':[0, '$img_w'], 0, '$img_w', 1]
+            - Cell:
+              reg: ['!*':[1, '$img_w'], 0, '$img_w', 1]
+            - Cell:
+              reg: ['!*':[2, '$img_w'], 0, '$img_w', 1]
+            - Cell:
+              reg: ['!*':[3, '$img_w'], 0, '$img_w', 1]
+            - Cell:
+              reg: ['!*':[4, '$img_w'], 0, '$img_w', 1]
+            - Cell:
+              reg: ['!*':[3, '$img_w'], 0, '$img_w', 1]
+              scl: [-1, 1]
+            - Cell:
+              reg: ['!*':[2, '$img_w'], 0, '$img_w', 1]
+              scl: [-1, 1]
+            - Cell:
+              reg: ['!*':[1, '$img_w'], 0, '$img_w', 1]
+              scl: [-1, 1]
