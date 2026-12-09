@@ -1,6 +1,6 @@
 #pragma once
 
-#include <corecrt_math.h>
+#include <math.h>
 
 #include <common/common_types.h>
 #include <def/core/code_call_info_def.h>

@@ -9,26 +9,36 @@ Obj:
     '''
   dat:
     'score_text_obj':
+    'height_meter_obj':
 
   fnc:
     '%onPostLoad':
       '''{(Object* self)
-        self->data_map().set("score_text_obj", self->findByPath("./score_text"));
+        self->data_map().set("score_text_obj"  , self->findByPath("./score_text"));
+        self->data_map().set("height_meter_obj", self->findByPath("./height_meter"));
       '''
     '~refresh':
       '''{(Object* self)
         auto& data_map       = self->data_map();
         auto& scene_data_map = self->scene()->data_map();
 
+
         auto score_text_obj = data_map.get<Object*>("score_text_obj", nullptr);
-        LOG_VAR(%u, score_text_obj);
-        if (score_text_obj != nullptr) {
+        if (score_text_obj) {
           std::stringstream ss;
           ss << "SCORE: " << scene_data_map.get("score", 0);
           auto score_txt_str = ss.str();
 
           auto score_txt_tvd = (TextViewData*)score_text_obj->view_data();
           score_txt_tvd->setText(score_txt_str.data(), score_txt_str.length());
+        }
+
+
+        auto height_meter_obj = data_map.get<Object*>("height_meter_obj", nullptr);
+        if (height_meter_obj) {
+          auto player = scene_data_map.get<Object*>("player", nullptr);
+          auto progress = player->position().y / scene_data_map.get("goal_height", 100.f);
+          self->sendMessage(height_meter_obj, "~setProgress", progress);
         }
       '''
   chl:
@@ -50,3 +60,10 @@ Obj:
           shs: 5
           shc: '$outline_color'
           sho: [0.5, -0.5]
+
+    - '@./height_meter.obj':
+      nam: 'height_meter'
+      ref:
+        'base_width': 100
+        'height': {'!+':['$game_height', -10]}
+      pos: ['!-':'$half_game_width', '!-':'$half_game_height', 0]

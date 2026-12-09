@@ -6,7 +6,11 @@ Scene:
     '''
   nam: 'game_scene'
   ref:
-    'bg_width': 500
+    'bg_width':
+      '!if':
+        if : {'!<':['!/':['$game_height', '$game_width'], '!/':[1379.0, 768.0]]}
+        thn: 500.0
+        els: {'!*':[1379.0, '!/':['$game_width', '$game_height']]}
 
   dat:
     'bg_width': '$bg_width'
@@ -19,11 +23,12 @@ Scene:
     'last_placed_platform_y'       : 0
     'last_placed_platform_gap_xscl': 1
     'max_platform_dy_above_screen':  300
-    'min_platform_dy_below_screen': -50
+    'min_platform_dy_below_screen':  -50
     'drop_start_dy_above_screen'  :  300
     'min_drop_dy_below_screen'    : -100
-    'drop_padding_x'              :  100
+    'drop_padding_x'              :   50
 
+    'goal_height': 2000
     'score': 0
 
   fnc: '@./game.scn.fnc'
@@ -127,7 +132,7 @@ Scene:
             self->data_map().set("move_y_to_val", y);
             self->activateAction("move_y_to");
           '''
-      pos: [0, 0, 5000]
+      pos: [0, '!*':['$game_height', 0.1], 5000]
       trt:
         - Camera:
           prj: 'ORTHOGONAL'

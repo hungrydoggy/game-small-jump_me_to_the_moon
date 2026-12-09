@@ -74,8 +74,8 @@ FSM:
 
             float drop_x =
                 Random::draw(
-                  camera_pos.x + 500.f * -0.5f + drop_padding_x,
-                  camera_pos.x + 500.f *  0.5f - drop_padding_x
+                  camera_pos.x + g_project.game_width() * -0.5f + drop_padding_x,
+                  camera_pos.x + g_project.game_width() *  0.5f - drop_padding_x
                 );
             drop->position(drop_x, drop_start_y, 0);
             self->sendMessage(drop, "~onStartDrop");
@@ -100,8 +100,8 @@ FSM:
 
             float drop_x =
                 Random::draw(
-                  camera_pos.x + 500.f * -0.5f + drop_padding_x,
-                  camera_pos.x + 500.f *  0.5f - drop_padding_x
+                  camera_pos.x + g_project.game_width() * -0.5f + drop_padding_x,
+                  camera_pos.x + g_project.game_width() *  0.5f - drop_padding_x
                 );
             coin->position(drop_x, drop_start_y, 0);
             self->sendMessage(coin, "~onStartDrop");

@@ -6,11 +6,14 @@ Fsm:
       #include <content/physics/character_virtual.h>
       #include <content/trait/finite_state_machine.h>
       #include <content/object.h>
+      #include <content/project.h>
       #include <content/scene.h>
     '''
   neck_part:
     '''{
       namespace fun_gate {
+
+        extern Project g_project;
         
         static void __updateMove (Object* self, float delta_time, bool can_jump) {
           auto& data_map = self->data_map();
@@ -147,14 +150,15 @@ Fsm:
 
           auto ch = obj->character_virtual();
           if (ch->isSupported()) {
-            constexpr float kCamYAdder = 60.f;
+            auto cam_y_adder = g_project.game_height() * 0.1f;
             auto scene = obj->scene();
             auto cam_obj = scene->main_camera_obj();
             auto cam_y = cam_obj->position().y;
-            auto dst_y = ch->getGroundPosition().y + kCamYAdder;
+            auto dst_y = ch->getGroundPosition().y + cam_y_adder;
             if (cam_y < dst_y) {
               obj->sendMessage(scene  , "~placePlatforms");
               obj->sendMessage(cam_obj, "~moveYTo", dst_y);
+              obj->sendMessage("/camera/ui", "~refresh");
             }
             obj->sendMessage(ch->getGroundObject(), "~onGround");
             return fsm->setCurState("idle");

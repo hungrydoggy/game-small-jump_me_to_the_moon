@@ -140,7 +140,6 @@
           return;
 
         auto min_platform_dy_below_screen = self->data_map().get("min_platform_dy_below_screen", -300.f);
-        auto bg_width                     = self->data_map().get("bg_width"                    ,  500.f);
 
 
         // inactivate platforms below screen
@@ -173,7 +172,7 @@
             break;
 
           auto next_x = x + gap_x;
-          auto bg_end = (bg_width - platform->data_map().get("width", 100.f)) * 0.5f;
+          auto bg_end = (g_project.game_width() - platform->data_map().get("width", 100.f)) * 0.5f;
           if (next_x < -bg_end || next_x > bg_end) {
             gap_xscl *= -1.f;
             continue;

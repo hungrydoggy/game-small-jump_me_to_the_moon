@@ -1,14 +1,78 @@
 Obj:
+  include_part:
+    '''{
+      #include <common/core/math.h>
+      #include <content/object.h>
+    '''
   ref:
     'base_width': {'$base_width': 100}
+    'height': {'$height': 400}
+
     'rope_start_y': {'!/':['!*':['$base_width', 198.0], 455.0]}
     'rope_height' : {'!/':['!*':['$base_width',  37.0], 455.0]}
+    'rope_count'  : {'!toInt':{'!+':['!/':['!-':['$height', '!/':['!*':['$base_width', 550.0], 460.0]], '$rope_height'], 1]}}
+    'top_height': {'!/':['!*':['$base_width', 341.0], 455.0]}
+    'pointer_start_y': {'!+':['$rope_start_y', '!*':['$rope_height', 0.5], 2]}
+    'pointer_end_y'  : {'!+':['$height', '!-':'$top_height', '!*':['$rope_height', -0.5], 2]}
+
+  dat:
+    'progress': 0.0
+    'setProgress.y': 0.0
+    'pointer_start_y': '$pointer_start_y'
+    'pointer_end_y'  : '$pointer_end_y'
+
+  fnc:
+    '~setProgress':
+      '''{(Object* self, float progress)
+
+        progress = math::clamp(progress, 0.f, 1.f);
+
+        auto& data_map = self->data_map();
+        data_map.set("progress", progress);
+
+        auto pointer_start_y = data_map.get("pointer_start_y", 0.f);
+        auto pointer_end_y   = data_map.get("pointer_end_y"  , 0.f);
+        data_map.set("setProgress.y", (pointer_end_y - pointer_start_y) * progress + pointer_start_y);
+        self->activateAction("setProgress");
+      '''
+
+  pos: [0, -200, 0]
+  acm:
+    ActionMap:
+      'setProgress':
+        MoveYTo:
+          tar: './pointer'
+          dur: 0.5
+          val: 'setProgress.y'
+
   chl:
+    - Obj:
+      nam: 'pointer'
+      pos: [0, '$pointer_start_y', 3]
+      chl:
+        - Obj:
+          nam: 'front'
+          vie:
+            Image:
+              tex: 'textures/ui/height_meter.pointer.png'
+              siz: ['$base_width', 0]
+              pvt: [0, 0.5]
+              mat: 'TRANSPARENT'
+        - Obj:
+          nam: 'back'
+          pos: [0, 0, -3.1]
+          vie:
+            Image:
+              tex: 'textures/ui/height_meter.pointer.back.png'
+              siz: ['$base_width', 0]
+              pvt: [0, 0.5]
+              mat: 'TRANSPARENT'
+        
     - Obj:
       nam: 'ropes'
       chl:
         '!seq.map':
-          src: {'!seq.intSeq':{'end':5}}
+          src: {'!seq.intSeq':{'end':'$rope_count'}}
           nod:
             Obj:
               nam: {'!+':['rope.', '!toStr':'$e']}
@@ -20,11 +84,58 @@ Obj:
                   pvt: [0, 0]
                   mat: 'TRANSPARENT'
     - Obj:
+      nam: 'top'
+      pos: [0, '$height', 2]
+      vie:
+        Image:
+          tex: 'textures/ui/height_meter.top.png'
+          siz: ['$base_width', 0]
+          pvt: [0, 1]
+          mat: 'TRANSPARENT'
+      chl:
+        - Obj:
+          nam: 'goal_txt'
+          ref:
+            'outline_color': {'!col.cod':'542d10'}
+          pos: ['!*':['$base_width', 0.48], '!*':['$base_width', -0.37], 1]
+          col: {'!col.cod':'f9d066'}
+          vie:
+            Text:
+              fnt: 'fonts/noto_sans.b.fnt.mtsdf.bin'
+              siz: {'!*':['$base_width', 0.15]}
+              txt: 'GOAL'
+              max: 20
+              pvt: [0.5, 0.5]
+              olw: {'!*':['$base_width', 0.04]}
+              olc: '$outline_color'
+              shs: {'!*':['$base_width', 0.06]}
+              shc: '$outline_color'
+              sho: [0.5, -0.5]
+    - Obj:
       nam: 'bottom'
-      pos: [0, 0, 0.1]
+      pos: [0, 0, 1]
       vie:
         Image:
           tex: 'textures/ui/height_meter.bottom.png'
           siz: ['$base_width', 0]
           pvt: [0, 0]
           mat: 'TRANSPARENT'
+      chl:
+        - Obj:
+          nam: 'start_txt'
+          ref:
+            'outline_color': {'!col.cod':'542d10'}
+          pos: ['!*':['$base_width', 0.48], '!*':['$base_width', 0.27], 1]
+          col: {'!col.cod':'f9d066'}
+          vie:
+            Text:
+              fnt: 'fonts/noto_sans.b.fnt.mtsdf.bin'
+              siz: {'!*':['$base_width', 0.13]}
+              txt: 'START'
+              max: 20
+              pvt: [0.5, 0.5]
+              olw: {'!*':['$base_width', 0.04]}
+              olc: '$outline_color'
+              shs: {'!*':['$base_width', 0.06]}
+              shc: '$outline_color'
+              sho: [0.5, -0.5]

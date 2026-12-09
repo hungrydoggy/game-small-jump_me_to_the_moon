@@ -13,12 +13,11 @@ Obj:
 
         extern Project g_project;
 
-        static void __onUpdateBg (Object* self, float delta_time) {
+        static void __onUpdateBg (float bg_h, Object* self, float delta_time) {
 
           auto cam_y = self->scene()->main_camera_obj()->position().y;
 
           float fall_speed = 500.f;
-          float bg_h = 895.f;
           auto cam_idx = (int)(cam_y / bg_h);
           auto y = cam_idx * bg_h;
 
@@ -37,14 +36,21 @@ Obj:
       } // namespace fun_gate
     '''
   ref:
-    'bg_width': {'$bg_width': 500}
+    'bg_width' : {'$bg_width': 500}
+    'bg_height': {'!*':['$bg_width', '!/':[1379.0, 768.0]]}
+    'water_height': {'!*':['$bg_width', '!/':[1376.0, 768.0]]}
+  dat:
+    'bg_width' : '$bg_width'
+    'bg_height': '$bg_height'
+    'water_height': '$water_height'
   chl:
     - Obj:
       nam: 'rocks'
       fnc:
         '%onUpdate':
           '''{(Object* self, float delta_time)
-            __onUpdateBg(self, delta_time);
+            float bg_h = self->getParent()->data_map().get("bg_height", 895.f);
+            __onUpdateBg(bg_h, self, delta_time);
           '''
       col: [0.75, 0.75, 0.75, 1]
       chl:
@@ -58,7 +64,7 @@ Obj:
               mat: 'TRANSPARENT'
         - Obj:
           nam: '1'
-          pos: [0, 895, 0]
+          pos: [0, '$bg_height', 0]
           vie:
             Image:
               tex: 'textures/waterfall/bg.png'
@@ -70,7 +76,8 @@ Obj:
       fnc:
         '%onUpdate':
           '''{(Object* self, float delta_time)
-            __onUpdateBg(self, delta_time);
+            float bg_h = self->getParent()->data_map().get("bg_height", 895.f);
+            __onUpdateBg(bg_h, self, delta_time);
           '''
       pos: [0, 0, -1]
       chl:
@@ -79,17 +86,17 @@ Obj:
           vie:
             Image:
               tex: 'textures/waterfall/water.png'
-              siz: ['$bg_width', 0]
+              siz: [0, '$bg_height']
               pvt: [0.5, 0.5]
               mat: 'TRANSPARENT'
         - Obj:
           nam: '1'
-          pos: [0, 895, 0]
+          pos: [0, '$bg_height', 0]
           scl: [1, -1, 1]
           vie:
             Image:
               tex: 'textures/waterfall/water.png'
-              siz: ['$bg_width', 0]
+              siz: [0, '$bg_height']
               pvt: [0.5, 0.5]
               mat: 'TRANSPARENT'
     - Obj:
@@ -101,7 +108,7 @@ Obj:
             auto cam_y = self->scene()->main_camera_obj()->position().y;
 
             float fall_speed = 500.f;
-            float water_h = 895.f;
+            float water_h = self->getParent()->data_map().get("water_height", 895.f);
             auto cam_idx = (int)(cam_y / water_h);
             auto t = (g_project.elapsed_time() * fall_speed) / water_h;
             auto y = (t - math::floor(t)) * -water_h + cam_idx * water_h;
@@ -130,16 +137,16 @@ Obj:
           vie:
             Image:
               tex: 'textures/waterfall/water.png'
-              siz: [0, 895]
+              siz: [0, '$water_height']
               pvt: [0.5, 0.5]
               mat: 'TRANSPARENT'
         - Obj:
           nam: '1'
-          pos: [0, 895, 0]
+          pos: [0, '$water_height', 0]
           scl: [1, -1, 1]
           vie:
             Image:
               tex: 'textures/waterfall/water.png'
-              siz: [0, 895]
+              siz: [0, '$water_height']
               pvt: [0.5, 0.5]
               mat: 'TRANSPARENT'
