@@ -7,6 +7,7 @@
       #include <common/event/gamepad_event.h>
       #include <common/event/key_event.h>
       #include <common/event/pointer_event.h>
+      #include <common/engine_api.h>
       #include <content/physics/body.h>
       #include <content/trait/camera.h>
       #include <content/object.h>
@@ -17,6 +18,7 @@
     '''{
       namespace fun_gate {
 
+        extern EngineAPI g_engine_api;
         extern Project g_project;
 
       } // namespace fun_gate
@@ -89,6 +91,7 @@
     '%onPointerPressed':
       '''{(Scene* self, PointerEvent* event)
         //self->sendMessage("/", hashString64("~onPointerPressed"), event);
+        //g_engine_api.test();
       '''
     '%onUpdate':
       '''{(Scene* self, float delta_time)
