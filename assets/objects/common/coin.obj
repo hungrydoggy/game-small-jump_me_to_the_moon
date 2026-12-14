@@ -2,6 +2,8 @@ Obj:
   include_part:
     '''{
       #include <content/physics/body.h>
+      #include <content/trait/audio_clip_map.h>
+      #include <content/trait/audio_source.h>
       #include <content/object.h>
       #include <content/scene.h>
       #include <content/project.h>
@@ -35,9 +37,13 @@ Obj:
         self->data_map().set("is_gained", false);
       '''
     '~onGain':
-      '''{(Object* self)
+      '''{(Object* self, Object* collector)
         self->is_active_self(false);
         if (self->data_map().get("is_gained", true) == false) {
+          auto clip_map = self->getTrait<AudioClipMap>();
+          auto audio_source = collector->getTrait<AudioSource>();
+          audio_source->playOneShot(clip_map->get("get"));
+
           self->sendMessage(self->scene(), "~coinUp" , self->data_map().get("value", 0));
           self->sendMessage(self->scene(), "~scoreUp", self->data_map().get("value", 0) * 100);
           self->data_map().set("is_gained", true);
@@ -53,6 +59,11 @@ Obj:
   shp:
     - Sphere:
       rad: {'!*':['$base_width', 0.5]}
+  acl:
+    AudioClipMap:
+      'get': 'audios/coin.wav'
+  trt:
+    - AudioSource:
   chl:
     - Obj:
       nam: 'view'

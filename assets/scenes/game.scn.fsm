@@ -3,6 +3,7 @@ FSM:
     '''{
       #include <common/core/random.h>
       #include <common/event/pointer_event.h>
+      #include <content/trait/audio_source.h>
       #include <content/trait/finite_state_machine.h>
       #include <content/project.h>
       #include <content/scene.h>
@@ -50,6 +51,10 @@ FSM:
       ent:
         '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
           LOG("game_play");
+          auto scene = (Scene*)fsm->owner();
+          auto audio_source = scene->findByPath("./bgm_player")->getTrait<AudioSource>();
+          //if (audio_source)
+          //  audio_source->play("bgm");
         '''
       msg:
         '~onPointerPressed':

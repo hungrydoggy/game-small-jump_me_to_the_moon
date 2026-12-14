@@ -43,7 +43,20 @@ Scene:
       ccl: '@physics/player_character_contact_listener.ccl'
   pdd: false
   fsm: '@./game.scn.fsm'
+  acl:
+    AudioClipMap:
+      'bgm':
+        AudioClip:
+          pth: 'audios/voice-sample.ogg'
+          str: true
   chl:
+    - Obj:
+      nam: 'bgm_player'
+      trt:
+        - AudioSource:
+          bus: 'BGM'
+          lop: true
+          spt: false
     - Obj:
       nam: 'scene_obj'
       trt:
@@ -138,6 +151,8 @@ Scene:
       trt:
         - Camera:
           prj: 'ORTHOGONAL'
+        - AudioListener:
+          i2d: true
       acm:
         ActionMap:
           'move_y_to':

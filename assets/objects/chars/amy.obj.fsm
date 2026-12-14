@@ -4,6 +4,7 @@ Fsm:
       #include <common/core/assert.h>
       #include <common/core/random.h>
       #include <content/physics/character_virtual.h>
+      #include <content/trait/audio_source.h>
       #include <content/trait/finite_state_machine.h>
       #include <content/object.h>
       #include <content/project.h>
@@ -42,6 +43,9 @@ Fsm:
           // jump
           if (can_jump && data_map.get("input_jump", false) && ch->isSupported()) {
             data_map.set("input_jump", false);
+
+            auto audio_source = self->getTrait<AudioSource>("AudioSource");
+            audio_source->playOneShot("jump");
 
             if (data_map.get("input_down", false))
               self->sendMessage(self, "~startDropThroughTimer");
@@ -87,9 +91,6 @@ Fsm:
           auto input_move_x = obj->data_map().get("input_move_x", 0.f);
           auto input_jump   = obj->data_map().get("input_jump"  , false);
 
-          if (input_jump)
-            return fsm->setCurState("jump");
-
           auto ch = obj->character_virtual();
           if (ch->isSupported() == false)
             return fsm->setCurState("jump");
@@ -114,9 +115,6 @@ Fsm:
           auto& data_map = obj->data_map();
           auto input_move_x = data_map.get("input_move_x", 0.f);
           auto input_jump   = data_map.get("input_jump"  , false);
-
-          if (input_jump)
-            return fsm->setCurState("jump");
 
           auto ch = obj->character_virtual();
           if (ch->isSupported() == false)

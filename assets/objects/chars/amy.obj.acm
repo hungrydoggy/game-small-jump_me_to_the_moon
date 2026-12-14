@@ -1,6 +1,7 @@
 ActionMap:
   include_part:
     '''{
+      #include <content/trait/audio_source.h>>
       #include <content/object.h>
     '''
   'show_regen_effect':
@@ -11,6 +12,13 @@ ActionMap:
           chl:
             - Wait:
               dur: 0.1
+            - Script:
+              scr:
+                '''{(Object* owner)
+                  auto audio_source = owner->getTrait<AudioSource>();
+                  if (audio_source)
+                    audio_source->playOneShot("marimba", 0.25f, 0.1f);
+                '''
             - SetActive:
               tar: './views'
               val: false
