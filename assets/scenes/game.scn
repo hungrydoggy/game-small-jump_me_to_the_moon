@@ -32,6 +32,7 @@ Scene:
     'score': 0
     'life' : 5
     'coin' : 0
+    'coins_to_bonus': 20
 
   fnc: '@./game.scn.fnc'
   gtr: '@gpu/game_runner.gtr'
@@ -47,8 +48,9 @@ Scene:
     AudioClipMap:
       'bgm':
         AudioClip:
-          pth: 'audios/voice-sample.ogg'
+          pth: 'audios/bgm_waterfall.ogg'
           str: true
+      'bonus': 'audios/bonus.wav'
   chl:
     - Obj:
       nam: 'bgm_player'

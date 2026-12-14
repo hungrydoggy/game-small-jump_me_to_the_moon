@@ -53,8 +53,8 @@ FSM:
           LOG("game_play");
           auto scene = (Scene*)fsm->owner();
           auto audio_source = scene->findByPath("./bgm_player")->getTrait<AudioSource>();
-          //if (audio_source)
-          //  audio_source->play("bgm");
+          if (audio_source)
+            audio_source->play("bgm");
         '''
       msg:
         '~onPointerPressed':
@@ -122,9 +122,19 @@ FSM:
           '''
         '~coinUp':
           '''{(Scene* self, int delta_coin)
-            auto coin = self->data_map().get("coin", 0);
+            auto& dm = self->data_map();
+            auto coin = dm.get("coin", 0);
             coin = math::max(0, coin + delta_coin);
-            self->data_map().set("coin", coin);
+
+            if (coin >= dm.get("coins_to_bonus", 20)) {
+              self->sendMessage(".", "~lifeUp", 1);
+              auto audio_source = self->findByPath("./bgm_player")->getTrait<AudioSource>();
+              if (audio_source)
+                audio_source->playOneShot("bonus");
+              coin = 0;
+            }
+
+            dm.set("coin", coin);
 
             self->sendMessage("./camera/ui", "~refresh");
           '''
