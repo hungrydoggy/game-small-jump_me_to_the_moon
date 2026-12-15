@@ -1,67 +1,37 @@
 #pragma once
 
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-
 #include <common/core/getset.h>
-#include <common/core/rectangle.h>
-#include <common/ecs/fixed_hash_map.h>
+#include <common/ecs/array.h>
+#include <common/ecs/stack_allocator.h>
 #include <content/trait/trait.h>
+
+#include "./cooldown.h"
 
 
 
 using namespace fun_gate;
 
-struct Cooldown;
-struct CooldownManager;
 struct CooldownManagerDef;
 
-using OnCooldownUpdateFunc = void (*) (CooldownManager* manager, Cooldown* self, float delta_time);
-using OnCooldownExpireFunc = void (*) (CooldownManager* manager, Cooldown* self);
+class CooldownManagerShared;
 
 
-struct Cooldown {
-    float time_scale = 1.f;
-    float duration;
+struct CooldownData {
+    float time_scale   = 1.f;
     float elapsed_time = 0.f;
-
-    OnCooldownUpdateFunc on_update = nullptr;
-    OnCooldownExpireFunc on_expire = nullptr;
-
-
-    inline void start () {
-        elapsed_time = 0.f;
-    }
-
-    inline void stop () {
-        elapsed_time = duration;
-    }
 };
 
 
 class CooldownManager : public Trait {
+public: // get/set
+    GETTER(CooldownManagerShared const*, shared)
+
+
 public: // methods
-    CooldownManager (EcsWorldHandle world, uint32_t size);
+    CooldownManager () = default;
 
-    virtual TraitTypeHash type_hash () const override;
-
-    inline Cooldown* findCooldown (StringHash64 name_hash) const {
-        auto cd_pp = cooldown_map_.find(name_hash);
-        if (cd_pp == nullptr)
-            return nullptr;
-
-        return *cd_pp;
-    }
-
-    inline void setCooldown (StringHash64 name_hash, Cooldown* cooldown) {
-        cooldown_map_.insert(name_hash, cooldown);
-    }
-
-    inline uint32_t count () const { return cooldown_map_.count; }
-
-    template <class Func, class UserDataType=void>
-    void forEach (Func&& func, UserDataType* user_data=nullptr) const {
-        cooldown_map_.forEach(func, user_data);
+    virtual TraitTypeHash type_hash () const override {
+        return hashString64("CooldownManager");
     }
 
     inline bool startCooldown (char const* name) {
@@ -74,7 +44,14 @@ public: // methods
     }
     bool stopCooldown (StringHash64 name_hash);
 
+    inline CooldownData* getCooldownData (uint32_t idx) {
+        return &cooldown_data_list_.ptr[idx];
+    }
+
+    bool load (ecs::StackAllocator* world_alloc, CooldownManagerShared const* shared, CooldownManagerDef* def);
+
 
 private: // vars
-    ecs::FixedHashMap<StringHash64, Cooldown*> cooldown_map_;
+    CooldownManagerShared const* shared_;
+    ecs::Array<CooldownData> cooldown_data_list_;
 };

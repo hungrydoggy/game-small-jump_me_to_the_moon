@@ -68,18 +68,18 @@ Scene:
               dur: 1
               elp: 0
               exp:
-                '''{(CooldownManager* manager, Cooldown* self)
+                '''{(CooldownManager* manager, CooldownData* data)
                   manager->owner()->sendMessage("/", "~dropDrop");
-                  self->elapsed_time = 0.f;
+                  data->elapsed_time = 0.f;
                 '''
           'coin':
             Cooldown:
               dur: 4
               elp: 0
               exp:
-                '''{(CooldownManager* manager, Cooldown* self)
+                '''{(CooldownManager* manager, CooldownData* data)
                   manager->owner()->sendMessage("/", "~dropCoin");
-                  self->elapsed_time = 0.f;
+                  data->elapsed_time = 0.f;
                 '''
 
     - '@objects/waterfall/bg.obj':

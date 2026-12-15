@@ -58,6 +58,9 @@ ObjectFormat:
               type: 'Cooldown*'
               name: 'self'
             -
+              type: 'CooldownData*'
+              name: 'data'
+            -
               type: 'float'
               name: 'delta_time'
           on_load:
@@ -79,6 +82,9 @@ ObjectFormat:
             -
               type: 'Cooldown*'
               name: 'self'
+            -
+              type: 'CooldownData*'
+              name: 'data'
           on_load:
             '''{(CooldownDef* result, ContentHandle content)
               auto code = content.cast<Code>();

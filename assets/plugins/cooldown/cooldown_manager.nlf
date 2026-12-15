@@ -6,6 +6,7 @@ ObjectFormat:
 
       #include <def/op/rel_array.h>
       #include <def/op/rel_string.h>
+      #include <fun_tree/content_hash.h>
       #include <plugins/cooldown/cooldown_manager_def.h>
     '''
   result_class: 'CooldownManagerDef'
@@ -13,6 +14,10 @@ ObjectFormat:
   pre_node_load:
     '''{(CooldownManagerDef* result, LoaderContext* ctx, Node* node)
       RelArrayOp::createArray(&result->cooldown_map_kv_pairs, (ecs::StackAllocator*)ctx->stack_allocator, node->object()->size());
+    '''
+  post_node_load:
+    '''{(CooldownManagerDef* result, Node* node)
+      result->header.ft_content_hash = fun_tree::computeContentHash(node->object().get());
     '''
   attributes:
     - AttributeFormat:
