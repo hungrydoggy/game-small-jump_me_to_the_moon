@@ -15,7 +15,8 @@ Scene:
   dat:
     'bg_width': '$bg_width'
   
-    'player':
+    'player':     # Object*
+    'platforms':  # vector<Object*>
     'key_left_pressed' : false
     'key_right_pressed': false
 
@@ -28,7 +29,7 @@ Scene:
     'min_drop_dy_below_screen'    : -100
     'drop_padding_x'              :   50
 
-    'goal_height': 2000
+    'goal_height': 200
     'score': 0
     'life' : 5
     'coin' : 0
@@ -96,19 +97,47 @@ Scene:
         'gap_max_y': 100
       pos: [0, 0, 1]
       chl:
-        '!seq.map':
-          src: {'!seq.intSeq':{'end': 30}}
-          nod:
-            '@objects/waterfall/platform.0.obj':
-              atv: false
-              nam: {'!toStr':'$e'}
+        '!seq.concat':
+          - '!seq.map':
+            src: {'!seq.intSeq':{'end': 25}}
+            nod:
+              '@objects/waterfall/platform.0.obj':
+                atv: false
+                nam: {'!toStr':'$e'}
+          - '!seq.map':
+            src: {'!seq.intSeq':{'start':25, 'end': 30}}
+            nod:
+              '@objects/waterfall/platform.1.obj':
+                atv: false
+                nam: {'!toStr':'$e'}
+          - '!seq.map':
+            src: {'!seq.intSeq':{'start':30, 'end': 35}}
+            nod:
+              '@objects/waterfall/platform.2.obj':
+                atv: false
+                nam: {'!toStr':'$e'}
+          - '!seq.map':
+            src: {'!seq.intSeq':{'start':35, 'end': 38}}
+            nod:
+              '@objects/waterfall/platform.3.obj':
+                atv: false
+                nam: {'!toStr':'$e'}
+
+    - Obj:
+      nam: 'final_platform'
+      pos: [0, 0, 2]
+      chl:
+        - '@objects/waterfall/platform.final.obj':
+          atv: false
+          ref:
+            'base_width': 90
 
     - Obj:
       nam: 'drops'
       ref:
         'base_width': 50
         'max_vel'   : 70
-      pos: [0, 0, 2]
+      pos: [0, 0, 3]
       chl:
         '!seq.map':
           src: {'!seq.intSeq':{'end': 30}}
@@ -122,7 +151,7 @@ Scene:
       ref:
         'base_width': 40
         'max_vel'   : 50
-      pos: [0, 0, 3]
+      pos: [0, 0, 4]
       chl:
         '!seq.map':
           src: {'!seq.intSeq':{'end': 30}}

@@ -146,3 +146,13 @@ FSM:
 
             self->sendMessage("./camera/ui", "~refresh");
           '''
+        '~onGoalPlatform':
+          '''{(Scene* self, Object* winner)
+            self->fsm()->setCurState("stage_clear");
+          '''
+    - FsmState:
+      nam: 'stage_clear'
+      ent:
+        '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
+          LOG("stage clear!!");
+        '''

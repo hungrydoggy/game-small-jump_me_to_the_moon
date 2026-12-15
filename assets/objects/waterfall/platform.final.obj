@@ -1,0 +1,56 @@
+'@./platform.base.obj':
+  include_part:
+    '''{
+      #include <content/object.h>
+      #include <content/scene.h>
+    '''
+  ref:
+    'width': {'!*':['$base_width', 2.0637254901960784313725490196078]}
+  dat:
+    'type': 'final_platform'
+    'one_way_half_h': {'!*':['$base_width', 0.042]}
+  fnc:
+    '~setOpenState':
+      '''{(Object* self, bool is_open)
+        if (is_open)
+          self->findChild("chest")->activateOnlyChild("open");
+        else
+          self->findChild("chest")->activateOnlyChild("closed");
+      '''
+  vie:
+    Image:
+      tex: 'textures/waterfall/platform.final.png'
+      siz: ['$width', 0]
+      pvt: [0.5, 0.68]
+      mat: 'TRANSPARENT'
+  shp:
+    - Box:
+      hsz: ['!*':['$width', 0.48], '!*':['$base_width', 0.04], 1000]
+      pos: [0, '!*':['$base_width', -0.02], 0]
+  bdy:
+    Body:
+      mot: 'KINEMATIC'
+      lyr: 'PLATFORM'
+  chl:
+    - Obj:
+      nam: 'chest'
+      pos: [0, '!*':['$base_width', 0.06], 0.1]
+      chl:
+        - Obj:
+          atv: true
+          nam: 'closed'
+          vie:
+            Image:
+              tex: 'textures/treasure_chest.closed.png'
+              siz: ['!*':['$width', 0.5], 0]
+              pvt: [0.5, 0]
+              mat: 'TRANSPARENT'
+        - Obj:
+          atv: false
+          nam: 'open'
+          vie:
+            Image:
+              tex: 'textures/treasure_chest.open.png'
+              siz: ['!*':['$width', 0.5], 0]
+              pvt: [0.5, 0]
+              mat: 'TRANSPARENT'

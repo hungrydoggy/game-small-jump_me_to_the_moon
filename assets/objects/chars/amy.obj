@@ -14,6 +14,7 @@ Obj:
   ref:
     base_width: {'$base_width': 50}
   dat:
+    'is_player': true
     'move_speed': 110.0
     'jump_speed': 500.0
     'air_accel_scl': 50.0
@@ -51,9 +52,15 @@ Obj:
       '''
     '%onCharacterVirtualContact':
       '''{(Object* self, Object* opposite, PhysicsCharacterContactEvent* event)
-        if (opposite->data_map().get("type", "") == "coin") {
-          LOG("coin!!");
+        auto opposite_type = opposite->data_map().get("type", "");
+        if (opposite_type == "coin") {
+          // LOG("coin!!");
           self->sendMessage(opposite, "~onGain", self);
+        }
+        
+        if (opposite_type == "final_platform") {
+          self->sendMessage(opposite, "~setOpenState", true);
+          self->sendMessage(self->scene(), "~onGoalPlatform", self);
         }
 
       '''

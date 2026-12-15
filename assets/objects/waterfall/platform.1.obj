@@ -1,0 +1,19 @@
+'@./platform.base.obj':
+  ref:
+    'width': {'!*':['$base_width', 0.5441]}
+  dat:
+    'one_way_half_h': {'!*':['$base_width', 0.042]}
+  vie:
+    Image:
+      tex: 'textures/waterfall/platform.1.png'
+      siz: ['$width', 0]
+      pvt: [0.5, 0.65]
+      mat: 'TRANSPARENT'
+  shp:
+    - Box:
+      hsz: ['!*':['$width', 0.48], '!*':['$base_width', 0.04], 1000]
+      pos: [0, '!*':['$base_width', -0.02], 0]
+  bdy:
+    Body:
+      mot: 'KINEMATIC'
+      lyr: 'PLATFORM'

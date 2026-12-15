@@ -1,0 +1,29 @@
+Scene:
+  include_part:
+    '''{
+      #include <content/object.h>
+    '''
+  nam: 'game_scene'
+  gtr: '@gpu/game_runner.gtr'
+  phy:
+    PhysicsWorld:
+      scl: 0.01
+      dof: ['PLANE2D']
+      gra: [0, '!*':[-9.8, 1.2], 0]
+      ccl: '@physics/player_character_contact_listener.ccl'
+  chl:
+    - '@objects/waterfall/platform.0.obj':
+      pos: [-90, 0, 0]
+      #scl: [2, 2, 1]
+    - '@objects/waterfall/platform.final.obj':
+      pos: [90, 0, 0]
+      #scl: [2, 2, 1]
+      
+    - Obj:
+      nam: 'camera'
+      pos: [0, 0, 5000]
+      trt:
+        - Camera:
+          prj: 'ORTHOGONAL'
+        - AudioListener:
+          i2d: true
