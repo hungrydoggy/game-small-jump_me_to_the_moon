@@ -10,6 +10,14 @@
     'type': 'final_platform'
     'one_way_half_h': {'!*':['$base_width', 0.042]}
   fnc:
+    '~onGround':
+      '''{(Object* self, Object* player)
+
+        if (player->data_map().get("is_player", false)) {
+          self->sendMessage(self, "~setOpenState", true);
+          self->sendMessage(self->scene(), "~onGoalPlatform", player);
+        }
+      '''
     '~setOpenState':
       '''{(Object* self, bool is_open)
         if (is_open)

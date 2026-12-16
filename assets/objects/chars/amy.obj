@@ -1,6 +1,7 @@
 Obj:
   include_part:
     '''{
+      #include <content/trait/finite_state_machine.h>
       #include <content/object.h>
       #include <content/scene.h>
       #include <content/project.h>
@@ -57,16 +58,14 @@ Obj:
           // LOG("coin!!");
           self->sendMessage(opposite, "~onGain", self);
         }
-        
-        if (opposite_type == "final_platform") {
-          self->sendMessage(opposite, "~setOpenState", true);
-          self->sendMessage(self->scene(), "~onGoalPlatform", self);
-        }
-
       '''
     '~startDropThroughTimer':
       '''{(Object* self)
         self->data_map().set("drop_through_timer", 0.2f);
+      '''
+    '~toWinState':
+      '''{(Object* self)
+        self->fsm()->setCurState("win");
       '''
   fsm: '@./amy.obj.fsm'
   acm: '@./amy.obj.acm'
@@ -129,3 +128,53 @@ Obj:
                   nod:
                     Cell:
                       reg: {'!reg.grid':[2, 3, '$e']}
+        - Obj:
+          atv: false
+          nam: 'win'
+          acm:
+            ActionMap:
+              'jump':
+                Sequence:
+                  rpt: -1
+                  chl:
+                    - MoveTo:
+                      dur: 0
+                      val: [0, 0, 0]
+                    - Script:
+                      scr:
+                        '''{(Object* owner)
+                          owner->activateOnlyChild("0");
+                        '''
+                    - Wait:
+                      dur: 0.5
+                    - Script:
+                      scr:
+                        '''{(Object* owner)
+                          owner->activateOnlyChild("1");
+                        '''
+                    - MoveYTo:
+                      dur: 0.4
+                      val: 50
+                      itp: 'EASE_OUT_QUAD'
+                    - MoveYTo:
+                      dur: 0.4
+                      val: 0
+                      itp: 'EASE_IN_QUAD'
+          chl:
+            - Obj:
+              nam: '0'
+              vie:
+                Image:
+                  tex: 'textures/amy/win.0.png'
+                  siz: ['$base_width', 0]
+                  pvt: [0.5, 0.08889]
+                  mat: 'TRANSPARENT'
+            - Obj:
+              nam: '1'
+              atv: false
+              vie:
+                Image:
+                  tex: 'textures/amy/win.1.png'
+                  siz: ['$base_width', 0]
+                  pvt: [0.5, 0.08889]
+                  mat: 'TRANSPARENT'

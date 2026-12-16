@@ -155,4 +155,6 @@ FSM:
       ent:
         '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
           LOG("stage clear!!");
+          auto player = fsm->owner()->data_map().get<Object*>("player", nullptr);
+          fsm->owner()->sendMessage(player, "~toWinState");
         '''

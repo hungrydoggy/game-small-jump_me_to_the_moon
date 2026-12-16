@@ -157,9 +157,10 @@ Fsm:
               obj->sendMessage(scene  , "~placePlatforms");
               obj->sendMessage(cam_obj, "~moveYTo", dst_y);
             }
+            fsm->setCurState("idle");
             obj->sendMessage("/camera/ui", "~refresh");
-            obj->sendMessage(ch->getGroundObject(), "~onGround");
-            return fsm->setCurState("idle");
+            obj->sendMessage(ch->getGroundObject(), "~onGround", obj);
+            return;
           }
 
 
@@ -208,3 +209,18 @@ Fsm:
             __setObjToNormalState(self);
             self->fsm()->setCurState("idle");
           '''
+    - FsmState:
+      nam: 'win'
+      ent:
+        '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
+          auto obj = fsm->owner();
+          auto views_obj = obj->data_map().get<Object*>("views", nullptr);
+          views_obj->activateOnlyChild("win");
+
+          views_obj->findChild("win")->activateAction("jump");
+
+          auto ch = obj->character_virtual();
+          glm::vec3 vel = ch->getLinearVelocity();
+          vel.x = 0.f;
+          ch->setLinearVelocity(vel);
+        '''

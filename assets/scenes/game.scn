@@ -29,7 +29,7 @@ Scene:
     'min_drop_dy_below_screen'    : -100
     'drop_padding_x'              :   50
 
-    'goal_height': 200
+    'goal_height': 2000
     'score': 0
     'life' : 5
     'coin' : 0
