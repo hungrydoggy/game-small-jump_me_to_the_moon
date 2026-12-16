@@ -45,12 +45,16 @@ Scene:
       ccl: '@physics/player_character_contact_listener.ccl'
   pdd: false
   fsm: '@./game.scn.fsm'
+  acm: '@./game.scn.acm'
   acl:
     AudioClipMap:
       'bgm':
         AudioClip:
           pth: 'audios/bgm_waterfall.ogg'
           str: true
+      'fanfare':
+        AudioClip:
+          pth: 'audios/fanfare.ogg'
       'bonus': 'audios/bonus.wav'
   chl:
     - Obj:
@@ -59,6 +63,13 @@ Scene:
         - AudioSource:
           bus: 'BGM'
           lop: true
+          spt: false
+    - Obj:
+      nam: 'fanfare_player'
+      trt:
+        - AudioSource:
+          bus: 'BGM'
+          lop: false
           spt: false
     - Obj:
       nam: 'scene_obj'

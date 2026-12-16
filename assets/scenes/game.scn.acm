@@ -1,0 +1,25 @@
+ActionMap:
+  include_part:
+    '''{
+      #include <content/trait/audio_source.h>
+      #include <content/object.h>
+    '''
+  'playFanfare':
+    Sequence:
+      chl:
+        - Script:
+          scr:
+            '''{(Object* owner)
+              auto bgm_source = owner->findByPath("./bgm_player")->getTrait<AudioSource>();
+              if (bgm_source)
+                bgm_source->stopWithFade(0.25f);
+            '''
+        - Wait:
+          dur: 0.25
+        - Script:
+          scr:
+            '''{(Object* owner)
+              auto fanfare_source = owner->findByPath("./fanfare_player")->getTrait<AudioSource>();
+              if (fanfare_source)
+                fanfare_source->play("fanfare");
+            '''
