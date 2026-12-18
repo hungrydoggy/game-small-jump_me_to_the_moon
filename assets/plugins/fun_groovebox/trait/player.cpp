@@ -609,7 +609,7 @@ void GroovePlayerRuntime::_renderTrackChunk (
                     while (trk_rt.cursor < events.len && events[trk_rt.cursor].cycle <= batch_t + 1e-9)
                         trigger_event(events[trk_rt.cursor++]);
                     continue;
-                }
+            }
                 if (frames_until_ev < step_frames)
                     step_frames = frames_until_ev;
             }

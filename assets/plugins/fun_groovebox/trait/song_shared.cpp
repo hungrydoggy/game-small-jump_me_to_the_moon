@@ -120,7 +120,7 @@ bool GrooveSongShared::load (EcsWorldHandle world, SoundFontShared const* soundf
     if (def->tracks.len > 0) {
         ecs::ArrayOp::createArray(&tracks_, world_alloc, def->tracks.len);
 
-        for (uint32_t ti = 0; ti < def->tracks.len; ++ti) {
+        for (uint32_t ti=0; ti<def->tracks.len; ++ti) {
             auto const& trk_def = def->tracks[ti];
             auto&       trk     = tracks_[ti];
 
@@ -183,7 +183,7 @@ bool GrooveSongShared::load (EcsWorldHandle world, SoundFontShared const* soundf
                     trk.is_drum,
                     trk_def.swing) == false)
             {
-                LOG_ERROR("GrooveSongShared: failed to compile notes for track '%s'", tname ? tname : "?");
+                LOG_ERROR("GrooveSongShared: failed to compile notes for track[%d] '%s'", ti, tname? tname : "?");
                 return false;
             }
 

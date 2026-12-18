@@ -12,6 +12,65 @@ Scene:
       gra: [0, '!*':[-9.8, 1.2], 0]
       ccl: '@physics/player_character_contact_listener.ccl'
   chl:
+    - Obj:
+      nam: 'groovebox_player'
+      trt:
+        - GroovePlayer:
+          bus: 'BGM'
+          vol: 0.85
+          lop: true
+          ply: true
+          sng:
+            GrooveSong:
+              name: 'light bgm'
+              bpm: 120
+              beats_per_cycle: 4     # 기본 4 (4/4박자: 1줄 = 1마디)
+              soundfont: 'soundfonts/TimGM6mb.sf2'
+
+              # 내부 믹싱 버스 (Group 버스 & Send/Return 버스 통합 정의)
+              # 각 버스는 자기 mix 체인을 통과한 뒤 마스터로 합산됨 (V1은 1단계 깊이만 허용해 사이클 방지)
+              buses:
+                - MixBus:
+                  name: 'space_verb'
+                  mix:
+                    - Reverb:
+                      room: 0.7
+                      damp: 0.3
+                      wet: 1.0       # Send 버스용이므로 잔향 100% (Dry는 원래 트랙에서 출력)
+                      dry: 0.0
+                - MixBus:
+                  name: 'drums'
+                  mix:
+                    - HighPassFilter:
+                      value: 40
+                    - Gain:
+                      value: 0.9
+
+              # 모든 트랙과 버스가 합산된 뒤 마지막에 통과하는 마스터 체인
+              mix:
+                - Gain:
+                  value: 0.85
+
+              tracks:
+                - GrooveTrack:
+                  name: 'melody'
+                  sound: 'gm_marimba'
+                  bus: 'master'          # 생략 시 'master' (Group 버스 쓰려면 'drums' 등 지정)
+                  sends:                 # 병렬 센드: { 버스이름: 비율 }
+                    - MixSend:
+                      bus: 'space_verb'
+                      amount: 0.25
+                  notes:
+                    - '[c5 e5] [g5 c6] ~ [a5 g5]'
+                    - '[a5 c6] [b5 a5] [g5 e5] [d5 e5]'
+                  mix:                   # 이 트랙에만 적용되는 직렬 인서트 체인
+                    - HighPassFilter:
+                      value: 250
+                    - Pan:
+                      value: 0.6
+                    - Gain:
+                      value: 0.9
+
     - '@objects/waterfall/platform.0.obj':
       pos: [-90, 0, 0]
       #scl: [2, 2, 1]

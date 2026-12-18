@@ -387,8 +387,10 @@ bool compile (
 
         double const c0 = (double)li;
         double const c1 = (double)(li + 1);
-        if (__compileExpr(spans, line, line + note_lines[li].len, c0, c1, is_drum) == false)
+        if (__compileExpr(spans, line, line + note_lines[li].len, c0, c1, is_drum) == false) {
+            LOG_ERROR("cannot compile note expression of notes[%d]", li);
             return false;
+        }
     }
     if (spans.empty())
         return true;

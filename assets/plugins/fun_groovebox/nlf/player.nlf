@@ -22,7 +22,7 @@ ObjectFormat:
   attributes:
     - AttributeFormat:
       full_name: 'song'
-      short_name: 'son'
+      short_name: 'sng'
       is_essential: false
       formats:
         - ValueFormat:

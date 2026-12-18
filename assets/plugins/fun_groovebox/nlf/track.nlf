@@ -127,8 +127,8 @@ ObjectFormat:
             - ElementFormat:
               formats:
                 - ValueFormat:
-                  type: 'Object'
-                  sub_type: 'MixSend'
+                  type: 'Value'
+                  sub_type: 'string'
                   on_load:
                     '''{(FormatContext* ctx, GrooveTrackDef* result, NodeHandle node, ContentHandle content, uint32_t idx)
                       auto v_str = content->asValue<string>();
