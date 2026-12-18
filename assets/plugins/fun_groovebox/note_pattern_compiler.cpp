@@ -385,9 +385,15 @@ bool compile (
         if (line == nullptr || line[0] == '\0')
             continue;
 
+        size_t line_len = 0;
+        while (line_len < note_lines[li].len && line[line_len] != '\0')
+            ++line_len;
+        if (line_len == 0)
+            continue;
+
         double const c0 = (double)li;
         double const c1 = (double)(li + 1);
-        if (__compileExpr(spans, line, line + note_lines[li].len, c0, c1, is_drum) == false) {
+        if (__compileExpr(spans, line, line + line_len, c0, c1, is_drum) == false) {
             LOG_ERROR("cannot compile note expression of notes[%d]", li);
             return false;
         }

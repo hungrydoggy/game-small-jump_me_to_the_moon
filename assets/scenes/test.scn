@@ -22,54 +22,109 @@ Scene:
           ply: true
           sng:
             GrooveSong:
-              name: 'light bgm'
-              bpm: 120
-              beats_per_cycle: 4     # 기본 4 (4/4박자: 1줄 = 1마디)
+              name: 'sunset groove'
+              bpm: 112
+              beats_per_cycle: 4
               soundfont: 'soundfonts/TimGM6mb.sf2'
 
-              # 내부 믹싱 버스 (Group 버스 & Send/Return 버스 통합 정의)
-              # 각 버스는 자기 mix 체인을 통과한 뒤 마스터로 합산됨 (V1은 1단계 깊이만 허용해 사이클 방지)
               buses:
                 - MixBus:
                   name: 'space_verb'
                   mix:
                     - Reverb:
-                      room: 0.7
-                      damp: 0.3
-                      wet: 1.0       # Send 버스용이므로 잔향 100% (Dry는 원래 트랙에서 출력)
+                      room: 0.65
+                      damp: 0.35
+                      wet: 1.0
                       dry: 0.0
                 - MixBus:
                   name: 'drums'
                   mix:
                     - HighPassFilter:
-                      value: 40
+                      value: 45
                     - Gain:
-                      value: 0.9
+                      value: 0.85
 
-              # 모든 트랙과 버스가 합산된 뒤 마지막에 통과하는 마스터 체인
               mix:
                 - Gain:
                   value: 0.85
 
               tracks:
+                # 1. 메인 멜로디 (우측 패닝 + HPF + 리버브 센드 + 4마디)
                 - GrooveTrack:
                   name: 'melody'
                   sound: 'gm_marimba'
-                  bus: 'master'          # 생략 시 'master' (Group 버스 쓰려면 'drums' 등 지정)
-                  sends:                 # 병렬 센드: { 버스이름: 비율 }
+                  bus: 'master'
+                  swing: 0.25
+                  volume: 0.9
+                  sends:
                     - MixSend:
                       bus: 'space_verb'
-                      amount: 0.25
+                      amount: 0.30
                   notes:
-                    - '[c5 e5] [g5 c6] ~ [a5 g5]'
-                    - '[a5 c6] [b5 a5] [g5 e5] [d5 e5]'
-                  mix:                   # 이 트랙에만 적용되는 직렬 인서트 체인
+                    - '[e5 g5] a5 [g5 e5] [c5 d5]'
+                    - 'e5 _ [d5 c5] [b4 d5]'
+                    - 'g5 ~ [e5 d5] [b4 d5]'
+                    - '[c5 e5] [g5 a5] g5 ~'
+                  mix:
                     - HighPassFilter:
-                      value: 250
+                      value: 220
                     - Pan:
-                      value: 0.6
-                    - Gain:
-                      value: 0.9
+                      value: 0.25
+
+                # 2. 코드 컴핑 (좌측 패닝 + LPF/HPF 밴드패스 느낌 + 화음 ',' + 연장 '_')
+                - GrooveTrack:
+                  name: 'chords'
+                  sound: 'gm_epiano'
+                  bus: 'master'
+                  swing: 0.25
+                  volume: 0.7
+                  sends:
+                    - MixSend:
+                      bus: 'space_verb'
+                      amount: 0.35
+                  notes:
+                    - '[f3,a3,c4,e4] _ ~ [f3,a3,c4,e4]'
+                    - '[g3,b3,d4,e4] _ ~ [g3,b3,d4,f4]'
+                    - '[e3,g3,b3,d4] _ ~ [e3,g3,b3,d4]'
+                    - '[a3,c4,e4,g4] _ [a3,c4,e4,g4] ~'
+                  mix:
+                    - HighPassFilter:
+                      value: 180
+                    - LowPassFilter:
+                      value: 2800
+                    - Pan:
+                      value: -0.30
+
+                # 3. 베이스 (중앙 고정 + LPF로 저음 정리)
+                - GrooveTrack:
+                  name: 'bass'
+                  sound: 'gm_finger_bass'
+                  bus: 'master'
+                  swing: 0.25
+                  volume: 0.95
+                  notes:
+                    - 'f2 _ [~ f2] [c3 a2]'
+                    - 'g2 _ [~ g2] [d3 b2]'
+                    - 'e2 _ [~ e2] [b2 g2]'
+                    - 'a2 _ [e3 g3] [e3 c3]'
+                  mix:
+                    - LowPassFilter:
+                      value: 1200
+
+                # 4. 드럼 (GM Bank 128 + 그룹 버스 'drums' + 2마디 루프 + 레이어 ',' + 반복 '*N')
+                - GrooveTrack:
+                  name: 'drums'
+                  sound: 'gm_drums'
+                  bus: 'drums'
+                  swing: 0.25
+                  volume: 0.85
+                  sends:
+                    - MixSend:
+                      bus: 'space_verb'
+                      amount: 0.12
+                  notes:
+                    - 'bd ~ [~ bd] ~, ~ sd ~ sd, hh*8'
+                    - 'bd ~ [bd ~] [~ bd], ~ sd ~ [sd rim], [hh*4] [hh hh hh oh]'
 
     - '@objects/waterfall/platform.0.obj':
       pos: [-90, 0, 0]
