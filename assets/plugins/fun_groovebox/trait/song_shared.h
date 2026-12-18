@@ -9,6 +9,7 @@
 
 #include "../mix_fx.h"
 #include "../note_pattern_compiler.h"
+#include "./soundfont_shared.h"
 
 
 
@@ -49,25 +50,28 @@ struct GrooveTrackShared {
 
 class GrooveSongShared {
 public: // get/set
-    GETTER(tsf*                                          , base_sf        )
     GETTER(float                                         , bpm            )
     GETTER(float                                         , beats_per_cycle)
     GETTER(fun_gate::ecs::Array<MixBusShared     > const&, buses          )
     GETTER(fun_gate::ecs::Array<GrooveTrackShared> const&, tracks         )
     GETTER(fun_gate::ecs::Array<MixFx*           > const&, master_fx_chain)
+    
+    inline tsf* base_sf () const {
+        return (soundfont_)? soundfont_->handle() : nullptr;
+    }
 
 
 public: // methods
     GrooveSongShared  () = default;
-    ~GrooveSongShared ();
+    ~GrooveSongShared () = default;
 
-    bool load (fun_gate::EcsWorldHandle world, GrooveSongDef* def);
+    bool load (fun_gate::EcsWorldHandle world, SoundFontShared const* soundfont, GrooveSongDef* def);
 
 
 private: // vars
-    tsf*  base_sf_         = nullptr;
-    float bpm_             = 120.f;
-    float beats_per_cycle_ = 4.f;
+    SoundFontShared const* soundfont_ = nullptr;
+    float bpm_                        = 120.f;
+    float beats_per_cycle_            = 4.f;
 
     fun_gate::ecs::Array<MixBusShared     > buses_;
     fun_gate::ecs::Array<GrooveTrackShared> tracks_;

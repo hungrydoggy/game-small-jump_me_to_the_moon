@@ -4,6 +4,7 @@
 #include <vector>
 
 #include <common/core/log.h>
+#include <common/core/math.h>
 #include <common/ecs/stack_allocator.h>
 #include <common/engine_api.h>
 #include <common/op/ecs_array.h>
@@ -80,65 +81,15 @@ static int32_t __findBusIdx (ecs::Array<MixBusShared> const& buses, char const* 
 } // anonymous namespace
 
 
-GrooveSongShared::~GrooveSongShared () {
-#ifndef NO_GRAPHICS
-    if (base_sf_ != nullptr) {
-        tsf_close(base_sf_);
-        base_sf_ = nullptr;
-    }
-#endif
-}
-
-
-bool GrooveSongShared::load (EcsWorldHandle world, GrooveSongDef* def) {
+bool GrooveSongShared::load (EcsWorldHandle world, SoundFontShared const* soundfont, GrooveSongDef* def) {
     if (def == nullptr)
         return false;
 
     auto world_alloc = g_engine_api.World_getStackAllocator(world);
 
+    soundfont_       = soundfont;
     bpm_             = (def->bpm             > 0.f) ? def->bpm             : 120.f;
     beats_per_cycle_ = (def->beats_per_cycle > 0.f) ? def->beats_per_cycle : 4.f;
-
-
-    // load SoundFont (.sf2).
-#ifndef NO_GRAPHICS
-    char const* sf_rel = def->soundfont.ptr.get();
-    if (sf_rel == nullptr || sf_rel[0] == '\0') {
-        LOG_ERROR("GrooveSongShared::load missing soundfont path");
-        return false;
-    }
-
-    {
-        ecs::ScopedMarker frame_mark(g_engine_api.get_FrameAllocator());
-
-        bool const is_abs = (sf_rel[0] == '/') || (sf_rel[0] != '\0' && sf_rel[1] == ':');
-        bool const has_assets = (strncmp(sf_rel, "assets/", 7) == 0 || strncmp(sf_rel, "assets\\", 7) == 0);
-
-        char* full_path = nullptr;
-        if (is_abs) {
-            size_t len = strlen(sf_rel);
-            full_path  = (char*)g_engine_api.FrameAllocator_push(len + 1);
-            memcpy(full_path, sf_rel, len + 1);
-        } else {
-            char const* prj_root = g_engine_api.get_project_root_path();
-            char const* mid      = has_assets ? "/" : "/assets/";
-            size_t len_root = strlen(prj_root);
-            size_t len_mid  = strlen(mid);
-            size_t len_rel  = strlen(sf_rel);
-
-            full_path = (char*)g_engine_api.FrameAllocator_push(len_root + len_mid + len_rel + 1);
-            memcpy(full_path,                      prj_root, len_root);
-            memcpy(full_path + len_root,           mid     , len_mid );
-            memcpy(full_path + len_root + len_mid, sf_rel  , len_rel + 1);
-        }
-
-        base_sf_ = tsf_load_filename(full_path);
-        if (base_sf_ == nullptr) {
-            LOG_ERROR("GrooveSongShared::load failed tsf_load_filename --- %s", full_path);
-            return false;
-        }
-    }
-#endif
 
 
     // load MixBus list & each bus's FX chain.
@@ -184,16 +135,21 @@ bool GrooveSongShared::load (EcsWorldHandle world, GrooveSongDef* def) {
             trk.preset_index = 0;
 #ifndef NO_GRAPHICS
             if (preset_info.valid) {
-                int32_t idx = tsf_get_presetindex(base_sf_, preset_info.bank, preset_info.preset);
+                auto sf = base_sf();
+                int32_t idx = (sf)? tsf_get_presetindex(sf, preset_info.bank, preset_info.preset) : -1;
                 if (idx >= 0) {
                     trk.preset_index = idx;
                 } else {
-                    LOG_WARN("GrooveSongShared: preset not found in sf2 (sound:%s, bank:%d, preset:%d)",
-                             trk_def.sound.ptr.get(), preset_info.bank, preset_info.preset);
+                    LOG_WARN(
+                            "GrooveSongShared: preset not found in sf2 (sound:%s, bank:%d, preset:%d)",
+                             trk_def.sound.ptr.get(), preset_info.bank, preset_info.preset
+                    );
                 }
             } else {
-                LOG_WARN("GrooveSongShared: unknown sound '%s' (fallback to preset 0)",
-                         trk_def.sound.ptr.get() ? trk_def.sound.ptr.get() : "");
+                LOG_WARN(
+                        "GrooveSongShared: unknown sound '%s' (fallback to preset 0)",
+                         trk_def.sound.ptr.get() ? trk_def.sound.ptr.get() : ""
+                );
             }
 #endif
 
