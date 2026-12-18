@@ -1,0 +1,26 @@
+ObjectFormat:
+  full_name: 'PanFx'
+  short_name: 'Pan'
+  groups: ['MixFxGroup']
+  include_part:
+    '''{
+      #include <plugins/fun_groovebox/def/pan_fx_def.h>
+    '''
+  neck_part:
+    '''{
+      using namespace fun_groovebox;
+    '''
+  result_class: 'PanFxDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'value'
+      short_name: 'val'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(PanFxDef* result, ContentHandle content)
+              result->value = content->asValue<float>();
+            '''

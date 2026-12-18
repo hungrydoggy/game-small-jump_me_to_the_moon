@@ -1,0 +1,163 @@
+ObjectFormat:
+  full_name: 'GrooveSong'
+  include_part:
+    '''{
+      #include <common/ecs/stack_allocator.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <fun_tree/content_hash.h>
+      #include <plugins/fun_groovebox/def/song_def.h>
+    '''
+  neck_part:
+    '''{
+      using namespace fun_groovebox;
+    '''
+  result_class: 'GrooveSongDef'
+  post_node_load:
+    '''{(GrooveSongDef* result, Node* node)
+      result->ft_content_hash = fun_tree::computeContentHash(node->object().get());
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'name'
+      short_name: 'nam'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GrooveSongDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(&result->name, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length());
+            '''
+
+    - AttributeFormat:
+      full_name: 'soundfont'
+      short_name: 'sf2'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GrooveSongDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->resolveFilePath(content->asValue<string>());
+              RelStringOp::set(&result->soundfont, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length());
+            '''
+
+    - AttributeFormat:
+      full_name: 'bpm'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(GrooveSongDef* result, ContentHandle content)
+              result->bpm = content->asValue<float>();
+            '''
+
+    - AttributeFormat:
+      full_name: 'beats_per_cycle'
+      short_name: 'bpc'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(GrooveSongDef* result, ContentHandle content)
+              result->beats_per_cycle = content->asValue<float>();
+            '''
+
+    - AttributeFormat:
+      full_name: 'buses'
+      short_name: 'bus'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(GrooveSongDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->buses,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'MixBus'
+                  on_load:
+                    '''{(FormatContext* ctx, GrooveSongDef* result, NodeHandle node, ContentHandle content, uint32_t idx)
+                      return ctx->loadSubNode(&result->buses[idx], node, content);
+                    '''
+
+    - AttributeFormat:
+      full_name: 'tracks'
+      short_name: 'trk'
+      is_essential: true
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(GrooveSongDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->tracks,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'GrooveTrack'
+                  on_load:
+                    '''{(FormatContext* ctx, GrooveSongDef* result, NodeHandle node, ContentHandle content, uint32_t idx)
+                      return ctx->loadSubNode(&result->tracks[idx], node, content);
+                    '''
+
+    - AttributeFormat:
+      full_name: 'mix'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 0
+          max_count: 0
+          pre_new_child:
+            '''{(GrooveSongDef* result, FormatContext* ctx, ContentHandle content, uint32_t idx)
+              if (idx == 0) {
+                RelArrayOp::createArray(
+                    &result->mix,
+                    (ecs::StackAllocator*)ctx->stack_allocator,
+                    content.cast<Sequence>()->size()
+                );
+              }
+            '''
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Object'
+                  sub_type: 'MixFxGroup'
+                  on_load:
+                    '''{(FormatContext* ctx, GrooveSongDef* result, NodeHandle node, ContentHandle content, uint32_t idx)
+                      auto fx_def = ecs::StackAllocatorOp::push(
+                          (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+                      );
+                      ctx->callResultDefaultCtor(fx_def, node, content);
+                      result->mix[idx].setOffset(fx_def);
+                      return ctx->loadSubNode(result->mix[idx].get(), node, content);
+                    '''

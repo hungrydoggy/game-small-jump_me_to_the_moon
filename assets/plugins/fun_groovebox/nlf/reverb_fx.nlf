@@ -1,0 +1,60 @@
+ObjectFormat:
+  full_name: 'ReverbFx'
+  short_name: 'Reverb'
+  groups: ['MixFxGroup']
+  include_part:
+    '''{
+      #include <plugins/fun_groovebox/def/reverb_fx_def.h>
+    '''
+  neck_part:
+    '''{
+      using namespace fun_groovebox;
+    '''
+  result_class: 'ReverbFxDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'room'
+      short_name: 'rom'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(ReverbFxDef* result, ContentHandle content)
+              result->room = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'damp'
+      short_name: 'dmp'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(ReverbFxDef* result, ContentHandle content)
+              result->damp = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'wet'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(ReverbFxDef* result, ContentHandle content)
+              result->wet = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'dry'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(ReverbFxDef* result, ContentHandle content)
+              result->dry = content->asValue<float>();
+            '''

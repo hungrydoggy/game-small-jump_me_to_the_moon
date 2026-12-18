@@ -1,0 +1,26 @@
+ObjectFormat:
+  full_name: 'GainFx'
+  short_name: 'Gain'
+  groups: ['MixFxGroup']
+  include_part:
+    '''{
+      #include <plugins/fun_groovebox/def/gain_fx_def.h>
+    '''
+  neck_part:
+    '''{
+      using namespace fun_groovebox;
+    '''
+  result_class: 'GainFxDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'value'
+      short_name: 'val'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(GainFxDef* result, ContentHandle content)
+              result->value = content->asValue<float>();
+            '''

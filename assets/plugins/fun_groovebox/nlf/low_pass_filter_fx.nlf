@@ -1,0 +1,37 @@
+ObjectFormat:
+  full_name: 'LowPassFilterFx'
+  short_name: 'LowPassFilter'
+  groups: ['MixFxGroup']
+  include_part:
+    '''{
+      #include <plugins/fun_groovebox/def/low_pass_filter_fx_def.h>
+    '''
+  neck_part:
+    '''{
+      using namespace fun_groovebox;
+    '''
+  result_class: 'LowPassFilterFxDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'value'
+      short_name: 'val'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(LowPassFilterFxDef* result, ContentHandle content)
+              result->value = content->asValue<float>();
+            '''
+    - AttributeFormat:
+      full_name: 'q'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(LowPassFilterFxDef* result, ContentHandle content)
+              result->q = content->asValue<float>();
+            '''

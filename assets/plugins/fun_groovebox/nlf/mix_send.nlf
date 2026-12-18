@@ -1,0 +1,38 @@
+ObjectFormat:
+  full_name: 'MixSend'
+  include_part:
+    '''{
+      #include <common/ecs/stack_allocator.h>
+      #include <def/op/rel_string.h>
+      #include <plugins/fun_groovebox/def/mix_send_def.h>
+    '''
+  neck_part:
+    '''{
+      using namespace fun_groovebox;
+    '''
+  result_class: 'MixSendDef'
+  attributes:
+    - AttributeFormat:
+      full_name: 'bus'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(MixSendDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              RelStringOp::set(&result->bus, (ecs::StackAllocator*)ctx->stack_allocator, v_str.c_str(), v_str.length());
+            '''
+    - AttributeFormat:
+      full_name: 'amount'
+      short_name: 'amt'
+      is_essential: true
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(MixSendDef* result, ContentHandle content)
+              result->amount = content->asValue<float>();
+            '''

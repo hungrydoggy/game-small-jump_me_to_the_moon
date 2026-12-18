@@ -1,0 +1,96 @@
+ObjectFormat:
+  full_name: 'GroovePlayer'
+  groups: ['TraitGroup']
+  include_part:
+    '''{
+      #include <common/ecs/stack_allocator.h>
+      #include <common/op/audio_bus.h>
+      #include <def/op/rel_array.h>
+      #include <def/op/rel_string.h>
+      #include <fun_tree/content_hash.h>
+      #include <plugins/fun_groovebox/def/player_def.h>
+    '''
+  neck_part:
+    '''{
+      using namespace fun_groovebox;
+    '''
+  result_class: 'GroovePlayerDef'
+  post_node_load:
+    '''{(GroovePlayerDef* result, Node* node)
+      result->header.ft_content_hash = fun_tree::computeContentHash(node->object().get());
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'song'
+      short_name: 'son'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Object'
+          sub_type: 'GrooveSong'
+          on_load:
+            '''{(FormatContext* ctx, GroovePlayerDef* result, NodeHandle node, ContentHandle content)
+              auto song_def = ecs::StackAllocatorOp::push(
+                  (ecs::StackAllocator*)ctx->stack_allocator, ctx->getResultClassBytes(node, content)
+              );
+              ctx->callResultDefaultCtor(song_def, node, content);
+              result->song.setOffset(song_def);
+              return ctx->loadSubNode(result->song.get(), node, content);
+            '''
+
+    - AttributeFormat:
+      full_name: 'audio_bus'
+      short_name: 'bus'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(GroovePlayerDef* result, FormatContext* ctx, ContentHandle content)
+              auto v_str = content->asValue<string>();
+              result->bus = AudioBusOp::fromStr(v_str);
+              if (result->bus == AudioBus::NONE) {
+                FT_CNT_LOG_ERROR(content, "unknown AutioBus --- %s", v_str.c_str());
+                return false;
+              }
+            '''
+
+    - AttributeFormat:
+      full_name: 'volume'
+      short_name: 'vol'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(GroovePlayerDef* result, ContentHandle content)
+              result->volume = content->asValue<float>();
+            '''
+
+    - AttributeFormat:
+      full_name: 'loop'
+      short_name: 'lop'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(GroovePlayerDef* result, ContentHandle content)
+              result->loop = content->asValue<bool>();
+            '''
+
+    - AttributeFormat:
+      full_name: 'play_on_start'
+      short_name: 'ply'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(GroovePlayerDef* result, ContentHandle content)
+              result->play_on_start = content->asValue<bool>();
+            '''
