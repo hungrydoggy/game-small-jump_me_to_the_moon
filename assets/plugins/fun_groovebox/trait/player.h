@@ -91,6 +91,8 @@ public: // methods
     void update    ();
     void shutdown  ();
 
+    bool exportToWav (char const* wav_path, uint32_t loop_count=1) const;
+
 
 private: // vars
     GrooveSongShared const*      song_        = nullptr;
@@ -126,6 +128,7 @@ private: // methods
     bool _buildSongRuntime (GrooveSongShared const* song);
     void _resetPlaybackState ();
     bool _flushPendingFrames ();
+    void _renderOneChunk ();
     bool _pumpOneChunk ();
     void _renderTrackChunk (
             GrooveTrackRuntime& trk_rt,
@@ -146,31 +149,35 @@ public: // static
 public: // get/set
     GETTER_SETTER(GroovePlayerRuntime*, runtime)
 
-    float volume () const { return runtime_? runtime_->volume() : 0.f;   }
-    void  volume (float v){ if (runtime_) runtime_->volume(v); }
+    inline float volume () const { return runtime_? runtime_->volume() : 0.f;   }
+    inline void  volume (float v){ if (runtime_) runtime_->volume(v); }
 
-    float bpm () const { return runtime_? runtime_->bpm() : 120.f; }
-    void  bpm (float v){ if (runtime_) runtime_->bpm(v); }
+    inline float bpm () const { return runtime_? runtime_->bpm() : 120.f; }
+    inline void  bpm (float v){ if (runtime_) runtime_->bpm(v); }
 
-    bool loop () const { return runtime_? runtime_->loop() : false; }
-    void loop (bool v){ if (runtime_) runtime_->loop(v); }
+    inline bool loop () const { return runtime_? runtime_->loop() : false; }
+    inline void loop (bool v){ if (runtime_) runtime_->loop(v); }
 
-    bool   isPlaying () const { return runtime_? runtime_->is_playing() : false; }
-    bool   isPaused  () const { return runtime_? runtime_->is_paused()  : false; }
-    double songCycle () const { return runtime_? runtime_->song_cycle() : 0.0;   }
+    inline bool   isPlaying () const { return runtime_? runtime_->is_playing() : false; }
+    inline bool   isPaused  () const { return runtime_? runtime_->is_paused()  : false; }
+    inline double songCycle () const { return runtime_? runtime_->song_cycle() : 0.0;   }
 
 
 public: // methods
     GroovePlayer () = default;
 
-    fun_gate::TraitTypeHash type_hash () const override { return kTypeHash; }
+    inline fun_gate::TraitTypeHash type_hash () const override { return kTypeHash; }
 
-    bool setSong (GrooveSongShared const* song, bool auto_play=false) {
+    inline bool setSong (GrooveSongShared const* song, bool auto_play=false) {
         return runtime_? runtime_->setSong(song, auto_play) : false;
     }
-    void play      ()             { if (runtime_) runtime_->play();            }
-    void stop      ()             { if (runtime_) runtime_->stop();            }
-    void setPaused (bool paused)  { if (runtime_) runtime_->setPaused(paused); }
+    inline void play      ()             { if (runtime_) runtime_->play();            }
+    inline void stop      ()             { if (runtime_) runtime_->stop();            }
+    inline void setPaused (bool paused)  { if (runtime_) runtime_->setPaused(paused); }
+
+    inline bool exportToWav (char const* wav_path, uint32_t loop_count=1) const {
+        return runtime_? runtime_->exportToWav(wav_path, loop_count) : false;
+    }
 
 
 private: // vars

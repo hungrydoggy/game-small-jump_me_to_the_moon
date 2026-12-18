@@ -1,6 +1,6 @@
 #include "./player.h"
 
-#include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <common/core/log.h>
@@ -31,6 +31,38 @@ namespace fun_groovebox {
 namespace {
     static inline uint32_t __alignUp16 (uint32_t v) {
         return (v + 15u) & ~15u;
+    }
+
+    static inline void __writeU16LE (uint8_t* dst, uint16_t v) {
+        dst[0] = (uint8_t)(v & 0xFFu);
+        dst[1] = (uint8_t)((v >> 8) & 0xFFu);
+    }
+
+    static inline void __writeU32LE (uint8_t* dst, uint32_t v) {
+        dst[0] = (uint8_t)(v & 0xFFu);
+        dst[1] = (uint8_t)((v >> 8) & 0xFFu);
+        dst[2] = (uint8_t)((v >> 16) & 0xFFu);
+        dst[3] = (uint8_t)((v >> 24) & 0xFFu);
+    }
+
+    static void __buildWavHeader (uint8_t out[44], uint32_t sample_rate, uint16_t channels, uint32_t data_bytes) {
+        uint16_t const bits_per_sample = 16;
+        uint16_t const block_align     = (uint16_t)(channels * (bits_per_sample / 8));
+        uint32_t const byte_rate       = sample_rate * block_align;
+
+        memcpy(out +  0, "RIFF", 4);
+        __writeU32LE(out +  4, 36u + data_bytes);
+        memcpy(out +  8, "WAVE", 4);
+        memcpy(out + 12, "fmt ", 4);
+        __writeU32LE(out + 16, 16u);            // PCM chunk size
+        __writeU16LE(out + 20, 1u);             // PCM format
+        __writeU16LE(out + 22, channels);
+        __writeU32LE(out + 24, sample_rate);
+        __writeU32LE(out + 28, byte_rate);
+        __writeU16LE(out + 32, block_align);
+        __writeU16LE(out + 34, bits_per_sample);
+        memcpy(out + 36, "data", 4);
+        __writeU32LE(out + 40, data_bytes);
     }
 }
 
@@ -250,6 +282,99 @@ void GroovePlayerRuntime::shutdown () {
 }
 
 
+bool GroovePlayerRuntime::exportToWav (char const* wav_path, uint32_t loop_count) const {
+#ifndef NO_GRAPHICS
+    if (wav_path == nullptr || wav_path[0] == '\0' || song_ == nullptr) {
+        LOG_ERROR("GroovePlayerRuntime::exportToWav invalid args or null song");
+        return false;
+    }
+
+    uint32_t const loops = (loop_count > 0)? loop_count : 1u;
+
+    // configure an offline-only runtime without a stream (does not affect current real-time playback state).
+    GroovePlayerRuntime offline;
+    offline.sample_rate_ = (sample_rate_ > 0)? sample_rate_ : 48000u;
+    offline.bpm_         = (bpm_ > 1.f)? bpm_ : 120.f;
+    offline.volume_      = volume_;
+    offline.loop_        = false;
+
+    if (offline._buildSongRuntime(song_) == false) {
+        LOG_ERROR("GroovePlayerRuntime::exportToWav failed _buildSongRuntime");
+        return false;
+    }
+
+
+    // play for the specified number of loops, then automatically send NoteOff + stop on tail silence detection.
+    offline.song_length_cycles_ *= (double)loops;
+
+    FILE* fp = nullptr;
+#if defined(_WINDOWS)
+    if (fopen_s(&fp, wav_path, "wb") != 0)
+        fp = nullptr;
+#else
+    fp = fopen(wav_path, "wb");
+#endif
+    if (fp == nullptr) {
+        LOG_ERROR("GroovePlayerRuntime::exportToWav cannot open file --- %s", wav_path);
+        return false;
+    }
+
+    uint8_t header[44] = {};
+    if (fwrite(header, 1, sizeof(header), fp) != sizeof(header)) {
+        fclose(fp);
+        LOG_ERROR("GroovePlayerRuntime::exportToWav failed to write header --- %s", wav_path);
+        return false;
+    }
+
+    int16_t  pcm16[kChunkFrames * 2];
+    uint64_t total_frames = 0;
+
+    while (offline.tail_finished_ == false) {
+        offline._renderOneChunk();
+
+        for (uint32_t s=0; s<kChunkFrames * 2u; ++s) {
+            float const clamped = math::clamp(offline.pending_buf_[s], -1.f, 1.f);
+            float const scaled  = clamped * 32767.f;
+            int32_t     iv      = (int32_t)((scaled >= 0.f)? (scaled + 0.5f) : (scaled - 0.5f));
+            if (iv < -32768) iv = -32768;
+            if (iv >  32767) iv =  32767;
+            pcm16[s] = (int16_t)iv;
+        }
+
+        if (fwrite(pcm16, sizeof(int16_t), kChunkFrames * 2u, fp) != kChunkFrames * 2u) {
+            fclose(fp);
+            LOG_ERROR("GroovePlayerRuntime::exportToWav write failed --- %s", wav_path);
+            return false;
+        }
+
+        total_frames += kChunkFrames;
+
+        // guard against the standard WAV (RIFF 32-bit) 4GB limit.
+        if (total_frames * 4ull >= 0xFFFF0000ull)
+            break;
+    }
+
+    uint32_t const data_bytes = (uint32_t)(total_frames * 2u * sizeof(int16_t));
+    __buildWavHeader(header, offline.sample_rate_, 2u, data_bytes);
+
+    fseek(fp, 0, SEEK_SET);
+    fwrite(header, 1, sizeof(header), fp);
+    fclose(fp);
+
+    LOG(
+            "GroovePlayerRuntime::exportToWav done --- %s (%.2fs, %uHz, loops:%u)",
+            wav_path,
+            (double)total_frames / (double)offline.sample_rate_,
+            offline.sample_rate_,
+            loops
+    );
+    return true;
+#else
+    return false;
+#endif
+}
+
+
 void GroovePlayerRuntime::_releaseSongRuntime () {
 
     for (auto& trk : tracks_) {
@@ -406,7 +531,7 @@ bool GroovePlayerRuntime::_flushPendingFrames () {
 }
 
 
-bool GroovePlayerRuntime::_pumpOneChunk () {
+void GroovePlayerRuntime::_renderOneChunk () {
 #ifndef NO_GRAPHICS
     auto& buses  = song_->buses ();
     auto& tracks = song_->tracks();
@@ -526,7 +651,13 @@ bool GroovePlayerRuntime::_pumpOneChunk () {
         if (tail_silent_frames_ >= hold_frames || tail_rendered_frames_ >= max_frames)
             tail_finished_ = true;
     }
+#endif  // #ifndef NO_GRAPHICS
+}
 
+
+bool GroovePlayerRuntime::_pumpOneChunk () {
+#ifndef NO_GRAPHICS
+    _renderOneChunk();
     return _flushPendingFrames();
 #else  // #ifndef NO_GRAPHICS
     return false;

@@ -2,8 +2,16 @@ Scene:
   include_part:
     '''{
       #include <content/object.h>
+      #include <content/scene.h>
+      #include <plugins/fun_groovebox/trait/player.h>
     '''
   nam: 'game_scene'
+  fnc:
+    '%onPostLoad':
+      '''{(Scene* self)
+        auto player = self->findByPath("./groovebox_player")->getTrait<fun_groovebox::GroovePlayer>();
+        player->exportToWav("sunset_groove.wav");
+      '''
   gtr: '@gpu/game_runner.gtr'
   phy:
     PhysicsWorld:
