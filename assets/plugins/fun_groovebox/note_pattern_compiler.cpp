@@ -304,7 +304,7 @@ static bool __compileSequence (
                 // extend previous note duration (_ or standalone -).
                 if (len == 1 && (*itm.body_beg == '_' || *itm.body_beg == '-')) {
                     for (auto& sp : out_spans) {
-                        if (fabs(sp.end_cycle - r0) < 1e-7)
+                        if (math::abs(sp.end_cycle - r0) < 1e-7)
                             sp.end_cycle = r1;
                     }
                     continue;
@@ -382,7 +382,7 @@ bool compile (
     spans.reserve(note_lines.len * 8);
     for (uint32_t li=0; li<note_lines.len; ++li) {
         char const* line = note_lines[li].ptr.get();
-        if (line || line[0] == '\0')
+        if (line == nullptr || line[0] == '\0')
             continue;
 
         double const c0 = (double)li;
