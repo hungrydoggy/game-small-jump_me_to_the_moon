@@ -23,6 +23,9 @@ Scene:
           sng:
             GrooveSong:
               name: 'sunset groove'
+              ref:
+                'swing': 0.5
+
               bpm: 112
               beats_per_cycle: 4
               soundfont: 'soundfonts/TimGM6mb.sf2'
@@ -54,7 +57,7 @@ Scene:
                   name: 'melody'
                   sound: 'gm_marimba'
                   bus: 'master'
-                  swing: 0.25
+                  swing: '$swing'
                   volume: 0.9
                   sends:
                     - MixSend:
@@ -69,14 +72,14 @@ Scene:
                     - HighPassFilter:
                       value: 220
                     - Pan:
-                      value: 0.25
+                      value: 0.2
 
                 # 2. 코드 컴핑 (좌측 패닝 + LPF/HPF 밴드패스 느낌 + 화음 ',' + 연장 '_')
                 - GrooveTrack:
                   name: 'chords'
                   sound: 'gm_epiano'
                   bus: 'master'
-                  swing: 0.25
+                  swing: '$swing'
                   volume: 0.7
                   sends:
                     - MixSend:
@@ -100,7 +103,7 @@ Scene:
                   name: 'bass'
                   sound: 'gm_finger_bass'
                   bus: 'master'
-                  swing: 0.25
+                  swing: '$swing'
                   volume: 0.95
                   notes:
                     - 'f2 _ [~ f2] [c3 a2]'
@@ -116,7 +119,7 @@ Scene:
                   name: 'drums'
                   sound: 'gm_drums'
                   bus: 'drums'
-                  swing: 0.25
+                  swing: '$swing'
                   volume: 0.85
                   sends:
                     - MixSend:
