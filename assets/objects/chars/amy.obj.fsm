@@ -20,6 +20,7 @@ Fsm:
           auto& data_map = self->data_map();
           auto move_speed   = data_map.get("move_speed"  , 100.f);
           auto input_move_x = data_map.get("input_move_x",   0.f);
+          input_move_x = math::clamp(input_move_x, -1.f, 1.f);
 
           auto ch = self->character_virtual();
           glm::vec3 vel = ch->getLinearVelocity();

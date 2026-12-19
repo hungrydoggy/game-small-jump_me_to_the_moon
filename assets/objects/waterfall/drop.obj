@@ -42,7 +42,7 @@ Obj:
         cm->stopCooldown("pop");
       '''
     '~onGround':
-      '''{(Object* self)
+      '''{(Object* self, Object* player)
         auto cm = self->data_map().get<CooldownManager*>("cooldown_manager", nullptr);
         cm->startCooldown("pop");
       '''
