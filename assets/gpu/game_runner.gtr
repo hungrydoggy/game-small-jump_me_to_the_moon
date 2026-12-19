@@ -113,6 +113,7 @@ GpuTaskRunner:
       g_engine_api.GpuTaskRunner_set_user_data(runner, runner_data);
       #endif  // #ifndef NO_GRAPHICS
     '''
+  width_of_texturebook_page: 2048
   max_render_data_count: '$kMaxObjectCount'
   tsk:
     - GpuTaskItem:
