@@ -9,8 +9,8 @@ Scene:
   fnc:
     '%onPostLoad':
       '''{(Scene* self)
-        auto player = self->findByPath("./groovebox_player")->getTrait<fun_groovebox::GroovePlayer>();
-        player->exportToWav("sunset_groove.wav");
+        //auto player = self->findByPath("./groovebox_player")->getTrait<fun_groovebox::GroovePlayer>();
+        //player->exportToWav("sunset_groove.wav");
       '''
   gtr: '@gpu/game_runner.gtr'
   phy:
