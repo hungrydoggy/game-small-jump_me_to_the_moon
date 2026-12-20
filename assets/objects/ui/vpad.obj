@@ -1,0 +1,128 @@
+Obj:
+  include_part:
+    '''{
+      #include <common/event/pointer_event.h>
+      #include <content/trait/camera.h>
+      #include <content/object.h>
+      #include <content/scene.h>
+    '''
+  chl:
+    - Obj:
+      ref:
+        'btn_x': {'!*':['$game_width', 0.075]}
+        'btn_y': {'!*':['$game_width', 0.105]}
+        'btn_hw': {'!*':['$game_width', 0.15]}
+      pos: ['!+':['!-':'$half_game_width', 20], '!+':['!-':'$half_game_height', 70], 0]
+      col: [1, 1, 1, 0.5]
+      vie:
+        Image:
+          tex: 'textures/ui/vpad.dpad.png'
+          siz: ['!*':['$game_width', 0.45], 0]
+          pvt: [0, 0]
+          mat: 'TRANSPARENT'
+      chl:
+        - Obj:
+          nam: 'dpad'
+          dat:
+            'pointer_idx': -1
+          fnc:
+            'updateDpadDir':
+              '''{(Object* self, float px, float py)
+                auto scene  = self->scene();
+                auto camera = scene->main_camera();
+                if (camera == nullptr)
+                  return;
+
+                glm::vec3 ray_org, ray_dir;
+                camera->makePickingRay(ray_org, ray_dir, {px, py});
+
+                // dpad 월드 Z 평면과 레이의 교점으로 중심 대비 좌/우 판정
+                glm::vec3 dpad_pos = glm::vec3(self->transform_matrix()[3]);
+                float t       = (ray_dir.z != 0.f) ? (dpad_pos.z - ray_org.z) / ray_dir.z : 0.f;
+                float hit_x   = ray_org.x + ray_dir.x * t;
+                float local_x = hit_x - dpad_pos.x;
+
+                bool press_left  = (local_x < 0.f);
+                bool press_right = !press_left;
+
+                auto& sdm = scene->data_map();
+                if (sdm.get("key_left_pressed",  false) == press_left && sdm.get("key_right_pressed", false) == press_right)
+                  return;
+
+                sdm.set("key_left_pressed",  press_left );
+                sdm.set("key_right_pressed", press_right);
+                self->sendMessage(scene, "~computeInputMoveXByKey");
+              '''
+            '%onPointerPressed':
+              '''{(Object* self, PointerEvent* event)
+                auto& dm = self->data_map();
+                if (dm.get("pointer_idx", -1) != -1)
+                  return;
+
+                dm.set("pointer_idx", (int)event->idx);
+                updateDpadDir(self, event->x, event->y);
+              '''
+            '%onPointerMove':
+              '''{(Object* self, PointerEvent* event)
+                if (!event->is_captured)
+                  return;
+                if (self->data_map().get("pointer_idx", -1) != (int)event->idx)
+                  return;
+
+                updateDpadDir(self, event->x, event->y);
+              '''
+            '%onPointerReleased':
+              '''{(Object* self, PointerEvent* event)
+                if (!event->is_captured)
+                  return;
+
+                auto& dm = self->data_map();
+                if (dm.get("pointer_idx", -1) != (int)event->idx)
+                  return;
+
+                dm.set("pointer_idx", -1);
+                auto scene = self->scene();
+                scene->data_map().set("key_left_pressed",  false);
+                scene->data_map().set("key_right_pressed", false);
+                self->sendMessage(scene, "~computeInputMoveXByKey");
+              '''
+          pos: ['!+':['$btn_x', '$btn_hw'], '$btn_y', 0]
+          bdy:
+            Body:
+              mot: 'KINEMATIC'
+              lyr: 'UI'
+              sen: true
+          shp:
+            - Box:
+              hsz: ['!*':['$btn_hw', 2], '$btn_hw', 1]
+    - Obj:
+      pos: ['!+':['$half_game_width', -20], '!+':['!-':'$half_game_height', 70], 0]
+      col: [1, 1, 1, 0.5]
+      vie:
+        Image:
+          tex: 'textures/ui/vpad.jump.png'
+          siz: ['!*':['$game_width', 0.2], 0]
+          pvt: [1, 0]
+          mat: 'TRANSPARENT'
+      chl:
+        - Obj:
+          fnc:
+            '%onPointerPressed':
+              '''{(Object* self, PointerEvent* event)
+                auto player = self->scene()->data_map().get<Object*>("player", nullptr);
+                if (player)
+                  player->data_map().set("input_jump", true);
+              '''
+          ref:
+            'btn_x': {'!*':['$game_width', -0.105]}
+            'btn_y': {'!*':['$game_width',  0.1]}
+            'btn_hw': {'!*':['$game_width', 0.2]}
+          pos: ['$btn_x', '$btn_y', 0]
+          bdy:
+            Body:
+              mot: 'KINEMATIC'
+              lyr: 'UI'
+              sen: true
+          shp:
+            - Box:
+              hsz: ['$btn_hw', '$btn_hw', 1]

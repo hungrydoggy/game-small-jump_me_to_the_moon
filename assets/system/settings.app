@@ -37,6 +37,9 @@ App:
           name: 'CHARACTER'
           broadphase: 'DYNAMIC'
           collides_with: ['GROUND', 'PLATFORM', 'DROP', 'COIN']
+        - PhysicsLayer:
+          name: 'UI'
+          broadphase: 'SENSOR'
 
   web:
     PlatformSetting:

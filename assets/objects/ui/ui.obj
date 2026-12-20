@@ -150,3 +150,11 @@ Obj:
         'base_width': 100
         'height': {'!+':['$game_height', -50]}
       pos: ['!-':'$half_game_width', '!-':'$half_game_height', 0]
+
+    - '@./vpad.obj':
+      atv:
+        '!or':
+          - '!==':['$os_str', 'ANDROID']
+          - '!==':['$os_str', 'IOS']
+      nam: 'vpad'
+      pos: [0, 0, 10]

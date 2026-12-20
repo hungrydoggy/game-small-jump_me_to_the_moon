@@ -51,6 +51,16 @@ FuncMap:
 
       getPlatforms(self);
     '''
+  '~computeInputMoveXByKey':
+    '''{(Scene* self)
+      float input_move_x = 0.f;
+      if (self->data_map().get("key_left_pressed", false))
+        input_move_x += -1.f;
+      if (self->data_map().get("key_right_pressed", false))
+        input_move_x += 1.f;
+      auto player = self->data_map().get<Object*>("player", nullptr);
+      player->data_map().set("input_move_x", input_move_x);
+    '''
   '%onKeyPressed':
     '''{(Scene* self, KeyEvent* event)
       switch (event->type) {
@@ -72,14 +82,7 @@ FuncMap:
         }
       }
 
-      // compute input_move_x
-      float input_move_x = 0.f;
-      if (self->data_map().get("key_left_pressed", false))
-        input_move_x += -1.f;
-      if (self->data_map().get("key_right_pressed", false))
-        input_move_x += 1.f;
-      auto player = self->data_map().get<Object*>("player", nullptr);
-      player->data_map().set("input_move_x", input_move_x);
+      self->sendMessage(self, "~computeInputMoveXByKey");
     '''
   '%onKeyReleased':
     '''{(Scene* self, KeyEvent* event)
@@ -102,30 +105,18 @@ FuncMap:
         }
       }
 
-      // compute input_move_x
-      float input_move_x = 0.f;
-      if (self->data_map().get("key_left_pressed", false))
-        input_move_x += -1.f;
-      if (self->data_map().get("key_right_pressed", false))
-        input_move_x += 1.f;
-      auto player = self->data_map().get<Object*>("player", nullptr);
-      player->data_map().set("input_move_x", input_move_x);
-    '''
-  '%onPointerPressed':
-    '''{(Scene* self, PointerEvent* event)
-      //self->sendMessage("/", hashString64("~onPointerPressed"), event);
-      //g_engine_api.test();
+      self->sendMessage(self, "~computeInputMoveXByKey");
     '''
   '%onUpdate':
     '''{(Scene* self, float delta_time)
       auto& pad_stat = g_project.gamepad_states()[0];
       if (pad_stat.is_connected) {
         auto player = self->data_map().get<Object*>("player", nullptr);
-        //auto input_move_x = player->data_map().get("input_move_x", 0.f  );
         auto input_down   = player->data_map().get("input_down"  , false);
         auto input_jump   = player->data_map().get("input_jump"  , false);
 
-        auto input_move_x = pad_stat.axes[(size_t)GamepadAxis::AXIS_LEFT_X];
+        auto input_move_x = player->data_map().get("input_move_x", 0.f  );
+        input_move_x += pad_stat.axes[(size_t)GamepadAxis::AXIS_LEFT_X];
         if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_LEFT)
           input_move_x += -1.f;
         if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_RIGHT)
