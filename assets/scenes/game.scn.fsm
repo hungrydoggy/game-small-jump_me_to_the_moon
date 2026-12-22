@@ -1,12 +1,14 @@
 FSM:
   include_part:
     '''{
+      #include <common/core/k.h>
       #include <common/core/random.h>
       #include <common/event/pointer_event.h>
       #include <content/trait/audio_source.h>
       #include <content/trait/finite_state_machine.h>
       #include <content/project.h>
       #include <content/scene.h>
+      #include <plugins/cooldown/cooldown_manager.h>
     '''
   neck_part:
     '''{
@@ -157,8 +159,25 @@ FSM:
           LOG("stage clear!!");
 
           auto scene = (Scene*)fsm->owner();
+
+          K(scene->findByPath("./scene_obj"), template getTrait<CooldownManager>(), startCooldown("stage_clear_progress"));
+
           scene->activateAction("playFanfare");
 
           auto player = fsm->owner()->data_map().get<Object*>("player", nullptr);
           fsm->owner()->sendMessage(player, "~toWinState");
+        '''
+      msg:
+        '~onStageClearProgressEnd':
+          '''{(Scene* self)
+            LOG("stage clear progress end");
+            self->fsm()->setCurState("stage_restart");
+          '''
+    - FsmState:
+      nam: 'stage_restart'
+      ent:
+        '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
+          auto scene = (Scene*)fsm->owner();
+
+          scene->sendMessage("./camera/ui", "~showBlackPannel");
         '''

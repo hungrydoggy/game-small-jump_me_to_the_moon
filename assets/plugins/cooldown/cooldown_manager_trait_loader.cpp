@@ -34,7 +34,7 @@ namespace {
     };
 }
 
-static bool __onCooldownUpdate (uint32_t idx, StringHash64 key, Cooldown* value, OnCooldownUpdateUserData* ud) {
+static bool __onCooldownUpdate (uint32_t idx, uint32_t ei, StringHash64 key, Cooldown* value, OnCooldownUpdateUserData* ud) {
     auto data = ud->manager->getCooldownData(idx);
 
     if (data->elapsed_time >= value->duration)

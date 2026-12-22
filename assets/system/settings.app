@@ -13,7 +13,7 @@ App:
   after_frame_job_queue_size: 64
 
   max_resources: 32768
-  
+
   job_worker_count: -1
   job_worker_queue_size: 4096
   job_worker_frame_stack_alloc_size_mb_list: [16, 2]

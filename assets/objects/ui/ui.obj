@@ -3,6 +3,7 @@ Obj:
     '''{
       #include <sstream>
 
+      #include <common/core/k.h>
       #include <content/view/text_view_data.h>
       #include <content/object.h>
       #include <content/scene.h>
@@ -67,7 +68,25 @@ Obj:
           self->sendMessage(height_meter_obj, "~setProgress", progress);
         }
       '''
+    '~showBlackPannel':
+      '''{(Object* self)
+        K(self->findByPath("./black_pannel"), is_active_self(true));
+      '''
+    '~hideBlackPannel':
+      '''{(Object* self)
+        K(self->findByPath("./black_pannel"), is_active_self(false));
+      '''
   chl:
+    - Obj:
+      atv: false
+      nam: 'black_pannel'
+      pos: [0, 0, -1]
+      col: [0, 0, 0, 1]
+      vie:
+        Image:
+          tex: '%white'
+          siz: ['$game_width', '$game_height']
+          pvt: [0.5, 0.5]
     - Obj:
       nam: 'score_txt'
       pos: [0, '!+':['$half_game_height', -20], 1]

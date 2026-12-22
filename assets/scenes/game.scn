@@ -29,7 +29,7 @@ Scene:
     'min_drop_dy_below_screen'    : -100
     'drop_padding_x'              :   50
 
-    'goal_height': 2000
+    'goal_height': 200#0
     'score': 0
     'life' : 5
     'coin' : 0
@@ -92,6 +92,13 @@ Scene:
                 '''{(CooldownManager* manager, CooldownData* data)
                   manager->owner()->sendMessage("/", "~dropCoin");
                   data->elapsed_time = 0.f;
+                '''
+          'stage_clear_progress':
+            Cooldown:
+              dur: 14
+              exp:
+                '''{(CooldownManager* manager, CooldownData* data)
+                  manager->owner()->sendMessage("/", "~onStageClearProgressEnd");
                 '''
 
     - '@objects/waterfall/bg.obj':
