@@ -253,6 +253,30 @@ void DeviceCameraShared::_releaseDynamicSlot () {
 }
 
 
+bool DeviceCamera::load (DeviceCameraShared* shared, DeviceCameraDef const* def) {
+
+    if (shared == nullptr || def == nullptr)
+        return false;
+
+    shared_ = shared;
+
+    on_frame_size_changed_ =
+            (OnFrameSizeChangedFunc)fun_tree::CodeSetRegistry::getCode(
+                def->on_frame_size_changed.path_hash, def->on_frame_size_changed.index
+            );
+
+    if (def->on_make_frame_size_changed_user_data.isValid()) {
+        auto make_user_data_func =
+                (OnMakeFrameSizeChangedUserDataFunc)fun_tree::CodeSetRegistry::getCode(
+                    def->on_make_frame_size_changed_user_data.path_hash, def->on_make_frame_size_changed_user_data.index
+                );
+        on_frame_size_changed_user_data_ = make_user_data_func(this);
+    }
+
+    return true;
+}
+
+
 void DeviceCamera::bindViewTexture (GpuTextureHandle tex_handle, uint32_t tex_generation) {
 #ifndef NO_GRAPHICS
     if (owner() == nullptr)
@@ -273,6 +297,16 @@ void DeviceCamera::bindViewTexture (GpuTextureHandle tex_handle, uint32_t tex_ge
 
     view->texture_handles[0] = tex_handle;
     bound_tex_generation_    = tex_generation;
+
+
+    uint32_t const w = frameWidth ();
+    uint32_t const h = frameHeight();
+    if (w > 0 && h > 0 && (w != notified_width_ || h != notified_height_)) {
+        notified_width_  = w;
+        notified_height_ = h;
+        if (on_frame_size_changed_)
+            on_frame_size_changed_(this, w, h, on_frame_size_changed_user_data_);
+    }
 #endif
 }
 
@@ -292,7 +326,29 @@ void DeviceCamera::unbindViewTexture () {
     original_tex_handle_  = {};
     is_view_bound_        = false;
     bound_tex_generation_ = 0;
+    notified_width_       = 0;
+    notified_height_      = 0;
 #endif
+}
+
+
+void DeviceCamera::setOnFrameSizeChanged (
+        OnFrameSizeChangedFunc func,
+        void*                  user_data,
+        bool                   fire_if_ready
+) {
+    on_frame_size_changed_           = func;
+    on_frame_size_changed_user_data_ = user_data;
+
+    if (fire_if_ready && func && is_view_bound_) {
+        uint32_t const w = frameWidth ();
+        uint32_t const h = frameHeight();
+        if (w > 0 && h > 0) {
+            notified_width_  = w;
+            notified_height_ = h;
+            func(this, w, h, user_data);
+        }
+    }
 }
 
 

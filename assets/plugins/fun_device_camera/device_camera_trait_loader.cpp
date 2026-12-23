@@ -87,7 +87,8 @@ static Trait* __onLoad (
     // load trait
     auto trait = ecs::StackAllocatorOp::push<DeviceCamera>(world_alloc);
     trait->owner(obj);
-    trait->shared(dc_shared);
+    if (trait->load(dc_shared, def) == false)
+        return nullptr;
 
 
     // register onUpdate

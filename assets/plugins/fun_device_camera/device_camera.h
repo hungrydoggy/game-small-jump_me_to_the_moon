@@ -9,6 +9,8 @@
 #include <common/gpu_types.h>
 #include <content/trait/trait.h>
 
+#include "./_callback_types.h"
+
 
 
 namespace fun_gate {
@@ -111,6 +113,8 @@ public: // methods
 
     fun_gate::TraitTypeHash type_hash () const override { return kTypeHash; }
 
+    bool load (DeviceCameraShared* shared, DeviceCameraDef const* def);
+
     bool open  () { return shared_? shared_->open() : false; }
     void close () {
         unbindViewTexture();
@@ -131,12 +135,23 @@ public: // methods
     void bindViewTexture   (fun_gate::GpuTextureHandle tex_handle, uint32_t tex_generation);
     void unbindViewTexture ();
 
+    void setOnFrameSizeChanged (
+            OnFrameSizeChangedFunc func,
+            void*                  user_data     = nullptr,
+            bool                   fire_if_ready = true
+    );
+
 
 private: // vars
     DeviceCameraShared*        shared_               = nullptr;
     fun_gate::GpuTextureHandle original_tex_handle_{};
     bool                       is_view_bound_        = false;
     uint32_t                   bound_tex_generation_ = 0;
+
+    OnFrameSizeChangedFunc on_frame_size_changed_           = nullptr;
+    void*                  on_frame_size_changed_user_data_ = nullptr;
+    uint32_t               notified_width_                  = 0;
+    uint32_t               notified_height_                 = 0;
 };
 
 

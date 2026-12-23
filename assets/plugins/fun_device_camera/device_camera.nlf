@@ -10,6 +10,10 @@ ObjectFormat:
   neck_part:
     '''{
       using namespace fun_device_camera;
+
+      namespace fun_device_camera {
+        struct DeviceCamera;
+      } // namespace fun_device_camera
     '''
   result_class: 'DeviceCameraDef'
   post_node_load:
@@ -108,4 +112,43 @@ ObjectFormat:
           on_load:
             '''{(DeviceCameraDef* result, ContentHandle content)
               result->auto_open = content->asValue<bool>();
+            '''
+    - AttributeFormat:
+      full_name: 'on_frame_size_changed'
+      is_essential: false
+      formats:
+        - CodeFormat:
+          return_type: 'void'
+          parameters:
+            -
+              type: 'DeviceCamera*'
+              name: 'self'
+            -
+              type: 'uint32_t'
+              name: 'width'
+            -
+              type: 'uint32_t'
+              name: 'height'
+            -
+              type: 'void*'
+              name: 'user_data'
+          on_load:
+            '''{(DeviceCameraDef* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              result->on_frame_size_changed = { code->file_path_hash(), code->index() };
+            '''
+    - AttributeFormat:
+      full_name: 'on_make_frame_size_changed_user_data'
+      is_essential: false
+      formats:
+        - CodeFormat:
+          return_type: 'void*'
+          parameters:
+            -
+              type: 'DeviceCamera*'
+              name: 'self'
+          on_load:
+            '''{(DeviceCameraDef* result, ContentHandle content)
+              auto code = content.cast<Code>();
+              result->on_make_frame_size_changed_user_data = { code->file_path_hash(), code->index() };
             '''

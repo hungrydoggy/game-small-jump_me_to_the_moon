@@ -4,6 +4,11 @@ Scene:
       #include <content/object.h>
       #include <content/scene.h>
       #include <plugins/fun_groovebox/trait/player.h>
+      #include <plugins/fun_device_camera/device_camera.h>
+    '''
+  neck_part:
+    '''{
+      using namespace fun_device_camera;
     '''
   nam: 'game_scene'
   fnc:
@@ -20,6 +25,27 @@ Scene:
       gra: [0, '!*':[-9.8, 1.2], 0]
       ccl: '@physics/player_character_contact_listener.ccl'
   chl:
+    - Obj:
+      nam: 'camera_preview'
+      vie:
+        ImageView:
+          tex: '%white'
+          siz: [200, 200]
+          pvt: [0.5, 0.5]
+      trt:
+        - DeviceCamera:
+          on_frame_size_changed:
+            '''{(DeviceCamera* self, uint32_t width, uint32_t height, void* user_data)
+              auto owner = self->owner();
+              if (width <= height) {
+                owner->scale({1.f, (float)height / width, 1.f});
+                owner->rotation(0.f, 0.f, 0.f, 1.f);
+              }else if (width > height) {
+                owner->scale({(float)width / height, 1.f, 1.f});
+                owner->rotation(0.f, 0.f, -90.f);
+              }
+            '''
+
     - Obj:
       nam: 'groovebox_player'
       trt:
