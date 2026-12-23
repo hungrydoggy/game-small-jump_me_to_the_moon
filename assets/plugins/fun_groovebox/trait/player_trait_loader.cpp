@@ -2,7 +2,6 @@
 #include <common/ecs/stack_allocator.h>
 #include <common/common_types.h>
 #include <common/engine_api.h>
-
 #include <content/core/shared_store.h>
 #include <content/core/trait_callback_manager.h>
 #include <content/object.h>

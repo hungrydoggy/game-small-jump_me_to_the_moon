@@ -1,0 +1,111 @@
+ObjectFormat:
+  full_name: 'DeviceCamera'
+  groups: ['TraitGroup']
+  include_part:
+    '''{
+      #include <def/op/rel_string.h>
+      #include <fun_tree/content_hash.h>
+      #include <plugins/fun_device_camera/device_camera_def.h>
+    '''
+  neck_part:
+    '''{
+      using namespace fun_device_camera;
+    '''
+  result_class: 'DeviceCameraDef'
+  post_node_load:
+    '''{(DeviceCameraDef* result, Node* node)
+      result->header.ft_content_hash = fun_tree::computeContentHash(node->object().get());
+    '''
+  attributes:
+    - AttributeFormat:
+      full_name: 'facing'
+      short_name: 'fac'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(DeviceCameraDef* result, ContentHandle content)
+              auto str = content->asValue<string>();
+              if      (str == "BACK"  || str == "back" )  result->facing = fun_gate::DeviceCameraFacing::BACK;
+              else if (str == "FRONT" || str == "front")  result->facing = fun_gate::DeviceCameraFacing::FRONT;
+              else if (str == "ANY"   || str == "any"  )  result->facing = fun_gate::DeviceCameraFacing::ANY;
+              else {
+                LOG_ERROR("unhandled DeviceCameraFacing --- %s", str.c_str());
+                return false;
+              }
+            '''
+    - AttributeFormat:
+      full_name: 'preferred_size'
+      short_name: 'psz'
+      is_essential: false
+      formats:
+        - SequenceFormat:
+          min_count: 2
+          max_count: 2
+          elements:
+            - ElementFormat:
+              formats:
+                - ValueFormat:
+                  type: 'Value'
+                  sub_type: 'number'
+                  on_load:
+                    '''{(DeviceCameraDef* result, ContentHandle content, uint32_t idx)
+                      if      (idx == 0)  result->preferred_width  = content->asValue<uint32_t>();
+                      else if (idx == 1)  result->preferred_height = content->asValue<uint32_t>();
+                    '''
+    - AttributeFormat:
+      full_name: 'preferred_fps'
+      short_name: 'fps'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'number'
+          on_load:
+            '''{(DeviceCameraDef* result, ContentHandle content)
+              result->preferred_fps = content->asValue<uint32_t>();
+            '''
+    - AttributeFormat:
+      full_name: 'device_name_hint'
+      short_name: 'hint'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(DeviceCameraDef* result, FormatContext* ctx, ContentHandle content)
+              auto str = content->asValue<string>();
+              fun_gate::RelStringOp::set(
+                  &result->device_name_hint, (ecs::StackAllocator*)ctx->stack_allocator, str.c_str(), str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'texture_key'
+      short_name: 'key'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'string'
+          on_load:
+            '''{(DeviceCameraDef* result, FormatContext* ctx, ContentHandle content)
+              auto str = content->asValue<string>();
+              fun_gate::RelStringOp::set(
+                  &result->texture_key, (ecs::StackAllocator*)ctx->stack_allocator, str.c_str(), str.length()
+              );
+            '''
+    - AttributeFormat:
+      full_name: 'auto_open'
+      short_name: 'aop'
+      is_essential: false
+      formats:
+        - ValueFormat:
+          type: 'Value'
+          sub_type: 'bool'
+          on_load:
+            '''{(DeviceCameraDef* result, ContentHandle content)
+              result->auto_open = content->asValue<bool>();
+            '''
