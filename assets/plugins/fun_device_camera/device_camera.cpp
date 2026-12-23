@@ -2,12 +2,13 @@
 
 #include <common/component/view.h>
 #include <common/core/log.h>
+#include <common/common_types.h>
 #include <common/engine_api.h>
 #include <content/object.h>
+#include <content/project.h>
 #include <content/scene.h>
 
 #include "./device_camera_def.h"
-#include "common/common_types.h"
 
 
 
@@ -16,6 +17,7 @@ using namespace fun_gate;
 
 namespace fun_gate {
     extern EngineAPI g_engine_api;
+    extern Project g_project;
 }
 
 
@@ -40,6 +42,7 @@ bool DeviceCameraShared::load (Scene* scene, DeviceCameraDef const* def) {
     shutdown();
 
     scene_ = scene;
+    last_updated_time_ = -1.0;
 
     if (def) {
         facing_           = def->facing;
@@ -68,8 +71,11 @@ bool DeviceCameraShared::load (Scene* scene, DeviceCameraDef const* def) {
 
 bool DeviceCameraShared::open () {
 #ifndef NO_GRAPHICS
-    if (is_open_)
-        return true;
+    if (is_open_) {
+        auto st = g_engine_api.DeviceCamera_getState();
+        if (st == DeviceCameraState::READY || st == DeviceCameraState::PENDING_PERMISSION)
+            return true;
+    }
 
     DeviceCameraOpenDesc desc{};
     desc.facing           = facing_;
@@ -80,7 +86,7 @@ bool DeviceCameraShared::open () {
 
     if (g_engine_api.DeviceCamera_open(&desc) == false) {
         LOG_ERROR(
-                "DeviceCameraRuntime::open failed (hint:'%s')",
+                "DeviceCameraShared::open failed (hint:'%s')",
                 device_name_hint_.empty()? "" : device_name_hint_.c_str()
         );
         return false;
@@ -105,6 +111,7 @@ void DeviceCameraShared::close () {
 
     frame_width_  = 0;
     frame_height_ = 0;
+    last_updated_time_ = -1.0;
 #endif
 }
 
@@ -119,14 +126,16 @@ void DeviceCameraShared::update () {
     if (is_open_ == false)
         return;
 
+    auto elapsed_time = g_project.elapsed_time();
+    if (last_updated_time_ >= elapsed_time)
+        return;
+    last_updated_time_ = elapsed_time;
+
     auto st = g_engine_api.DeviceCamera_getState();
     if (st != DeviceCameraState::READY) {
         // fall back to a temporary texture on device removal (onDeviceRemoved), permission denial, or background interruption
-        if (st == DeviceCameraState::CLOSED || st == DeviceCameraState::ERROR_ || st == DeviceCameraState::DENIED) {
+        if (st == DeviceCameraState::CLOSED || st == DeviceCameraState::ERROR_ || st == DeviceCameraState::DENIED)
             _releaseDynamicSlot();
-            if (st == DeviceCameraState::CLOSED)
-                is_open_ = false;
-        }
         return;
     }
 
@@ -159,17 +168,18 @@ void DeviceCameraShared::update () {
                 );
         if (handle.isValid() == false) {
             LOG_ERROR(
-                    "DeviceCameraRuntime: reserveDynamicTexture failed '%s' (%ux%u)",
+                    "DeviceCameraShared: reserveDynamicTexture failed '%s' (%ux%u)",
                     texture_key_.c_str(), frame.width, frame.height
             );
             return;
         }
 
-        dyn_tex_handle_ = handle;
-        has_dyn_tex_    = true;
-        frame_width_    = frame.width;
-        frame_height_   = frame.height;
-        frame_index_    = frame.frame_index;
+        dyn_tex_handle_  = handle;
+        has_dyn_tex_     = true;
+        frame_width_     = frame.width;
+        frame_height_    = frame.height;
+        frame_index_     = frame.frame_index;
+        tex_generation_ += 1;
 
         return;  // reserveDynamicTexture already uploaded initial_pixels for the first frame
     }
@@ -237,12 +247,17 @@ void DeviceCameraShared::_releaseDynamicSlot () {
 
     dyn_tex_handle_ = {};
     has_dyn_tex_    = false;
+    frame_width_    = 0;
+    frame_height_   = 0;
 #endif
 }
 
 
-void DeviceCamera::bindViewTexture (GpuTextureHandle tex_handle) {
+void DeviceCamera::bindViewTexture (GpuTextureHandle tex_handle, uint32_t tex_generation) {
 #ifndef NO_GRAPHICS
+    if (owner() == nullptr)
+        return;
+
     auto scene = owner()->scene();
     if (scene == nullptr || scene->view_component_pool() == nullptr || tex_handle.isValid() == false)
         return;
@@ -257,6 +272,7 @@ void DeviceCamera::bindViewTexture (GpuTextureHandle tex_handle) {
     }
 
     view->texture_handles[0] = tex_handle;
+    bound_tex_generation_    = tex_generation;
 #endif
 }
 
@@ -273,8 +289,9 @@ void DeviceCamera::unbindViewTexture () {
             view->texture_handles[0] = original_tex_handle_;
     }
 
-    original_tex_handle_ = {};
-    is_view_bound_       = false;
+    original_tex_handle_  = {};
+    is_view_bound_        = false;
+    bound_tex_generation_ = 0;
 #endif
 }
 

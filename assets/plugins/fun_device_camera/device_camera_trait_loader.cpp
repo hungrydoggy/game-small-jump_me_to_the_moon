@@ -1,5 +1,3 @@
-#include <new>
-
 #include <common/core/log.h>
 #include <common/ecs/stack_allocator.h>
 #include <common/engine_api.h>
@@ -39,11 +37,13 @@ static void __onUpdate (DeviceCamera* dev_cam, float dt) {
     auto shared = dev_cam->shared();
     shared->update();
 
-    if (dev_cam->is_view_bound() == false && shared->is_open() && shared->has_dyn_tex())
-        dev_cam->bindViewTexture(shared->dyn_tex_handle());
+    if (shared->is_open() && shared->has_dyn_tex()) {
+        if (dev_cam->is_view_bound() == false || dev_cam->bound_tex_generation() != shared->tex_generation())
+            dev_cam->bindViewTexture(shared->dyn_tex_handle(), shared->tex_generation());
 
-    if (dev_cam->is_view_bound() && (shared->is_open() == false || shared->has_dyn_tex() == false))
+    }else if (dev_cam->is_view_bound()) {
         dev_cam->unbindViewTexture();
+    }
 }
 
 
@@ -86,6 +86,7 @@ static Trait* __onLoad (
 
     // load trait
     auto trait = ecs::StackAllocatorOp::push<DeviceCamera>(world_alloc);
+    trait->owner(obj);
     trait->shared(dc_shared);
 
 

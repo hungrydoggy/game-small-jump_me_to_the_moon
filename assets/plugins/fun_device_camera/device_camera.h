@@ -31,6 +31,7 @@ public: // get/set
     GETTER(uint32_t                  , frame_height  )
     GETTER(uint64_t                  , frame_index   )
     GETTER(fun_gate::GpuTextureHandle, dyn_tex_handle)
+    GETTER(uint32_t                  , tex_generation)
 
     fun_gate::DeviceCameraState state () const;
 
@@ -75,6 +76,9 @@ private: // vars
     uint64_t                     frame_index_  = 0;
 
     fun_gate::GpuTextureHandle   dyn_tex_handle_{};
+    uint32_t                     tex_generation_ = 0;
+
+    double                       last_updated_time_ = -1.0;
 
 
 private: // methods
@@ -91,6 +95,7 @@ public: // static
 public: // get/set
     GETTER_SETTER(DeviceCameraShared*, shared)
     GETTER(bool, is_view_bound )
+    GETTER(uint32_t, bound_tex_generation)
 
     fun_gate::DeviceCameraState state () const {
         return shared_? shared_->state() : fun_gate::DeviceCameraState::CLOSED;
@@ -123,14 +128,15 @@ public: // methods
         return shared_? shared_->pollHighResCapture(out_frame, flags) : false;
     }
 
-    void bindViewTexture   (fun_gate::GpuTextureHandle tex_handle);
+    void bindViewTexture   (fun_gate::GpuTextureHandle tex_handle, uint32_t tex_generation);
     void unbindViewTexture ();
 
 
 private: // vars
-    DeviceCameraShared* shared_ = nullptr;
+    DeviceCameraShared*        shared_               = nullptr;
     fun_gate::GpuTextureHandle original_tex_handle_{};
-    bool is_view_bound_ = false;
+    bool                       is_view_bound_        = false;
+    uint32_t                   bound_tex_generation_ = 0;
 };
 
 
