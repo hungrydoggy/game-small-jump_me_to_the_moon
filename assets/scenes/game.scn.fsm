@@ -26,9 +26,39 @@ FSM:
         '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
           auto scene = (Scene*)fsm->owner();
 
-          // set first platform
+          // inactive objects
           auto platforms_obj = scene->findByPath("platforms");
+          for (auto parent_obj : {platforms_obj, scene->findChild("final_platform"), scene->findChild("drops"), scene->findChild("coins")}) {
+            for (auto chl=platforms_obj->getFirstChild(); chl; chl=chl->getNextSibling())
+              chl->is_active_self(false);
+          }
 
+          scene->sendMessage("/final_platform/0", "~setOpenState", false);
+
+          // camera
+          auto camera = scene->findChild("camera");
+          auto cam_pos = camera->position();
+          cam_pos.y = g_project.game_height() * 0.1f;
+          camera->position(cam_pos);
+
+          // init player
+          auto player = scene->data_map().get<Object*>("player", nullptr);
+          if (player == nullptr) {
+            player = scene->findByPath("./players/player");
+            scene->data_map().set("player", player);
+          }
+          player->position(0.f, 0.f, 0.f);
+          player->fsm()->setCurState("idle");
+
+          // init scene data
+          scene->data_map().set("key_left_pressed"             , false);
+          scene->data_map().set("key_right_pressed"            , false);
+          scene->data_map().set("last_placed_platform_x"       , 0.f  );
+          scene->data_map().set("last_placed_platform_y"       , 0.f  );
+          scene->data_map().set("last_placed_platform_gap_xscl", 1.f  );
+
+
+          // set first platform
           auto first_platform = platforms_obj->getFirstChild();
           if (first_platform == nullptr)
             return;
@@ -38,7 +68,7 @@ FSM:
 
 
           scene->sendMessage(scene, "~placePlatforms");
-
+          scene->sendMessage("./camera/ui", "~refresh");
 
           fsm->setCurState("stage_start");
         '''
@@ -46,8 +76,13 @@ FSM:
       nam: 'stage_start'
       ent:
         '''{(FiniteStateMachine* fsm, FSMState* self, FSMState* from)
-          fsm->setCurState("game_play");
+          fsm->owner()->activateAction("startStage");
         '''
+      msg:
+        '~postHideBlackPannel':
+          '''{(Scene* self)
+            self->fsm()->setCurState("game_play");
+          '''
     - FsmState:
       nam: 'game_play'
       ent:
@@ -181,3 +216,8 @@ FSM:
 
           scene->sendMessage("./camera/ui", "~showBlackPannel");
         '''
+      msg:
+        '~postShowBlackPannel':
+          '''{(Scene* self)
+            self->fsm()->setCurState("stage_gen");
+          '''

@@ -70,16 +70,30 @@ Obj:
       '''
     '~showBlackPannel':
       '''{(Object* self)
-        K(self->findByPath("./black_pannel"), is_active_self(true));
+        self->sendMessage("./black_pannel", "~show");
       '''
     '~hideBlackPannel':
       '''{(Object* self)
-        K(self->findByPath("./black_pannel"), is_active_self(false));
+        self->sendMessage("./black_pannel", "~hide");
       '''
   chl:
     - Obj:
-      atv: false
+      #atv: false
       nam: 'black_pannel'
+      ref:
+        'tooth_w'    : {'!/':['$game_width', 6]}
+        'tooth_img_w': {'!/':['$tooth_w', 1.4142135624]}
+      fnc:
+        '~show':
+          '''{(Object* self)
+            self->is_active_self(true);
+            self->activateAction("show");
+          '''
+        '~hide':
+          '''{(Object* self)
+            self->is_active_self(true);
+            self->activateAction("hide");
+          '''
       pos: [0, 0, -1]
       col: [0, 0, 0, 1]
       vie:
@@ -87,6 +101,56 @@ Obj:
           tex: '%white'
           siz: ['$game_width', '$game_height']
           pvt: [0.5, 0.5]
+      acm:
+        ActionMap:
+          'show':
+            Sequence:
+              chl:
+                - RotateTo:
+                  dur: 0
+                  val: [0, 0, 0]
+                - MoveYTo:
+                  dur: 0
+                  val: {'!+':['!-':'$game_height', '!-':'$tooth_w']}
+                - MoveYTo:
+                  dur: 1
+                  val: 0
+                - Script:
+                  scr:
+                    '''{(Object* owner)
+                      owner->sendMessage("/", "~postShowBlackPannel");
+                    '''
+          'hide':
+            Sequence:
+              chl:
+                - RotateTo:
+                  dur: 0
+                  val: [0, 0, 180]
+                - MoveYTo:
+                  dur: 0
+                  val: 0
+                - MoveYTo:
+                  dur: 1
+                  val: {'!+':['$game_height', '$tooth_w']}
+                - Script:
+                  scr:
+                    '''{(Object* owner)
+                      owner->sendMessage("/", "~postHideBlackPannel");
+                    '''
+                - SetActive:
+                  val: false
+      chl:
+        '!seq.map':
+          src: {'!seq.intSeq':{end:6}}
+          nod:
+            Obj:
+              pos: ['!*':['$tooth_w', '!+':['$i', -2.5]], '$half_game_height', 0]
+              rot: [0, 0, 45]
+              vie:
+                Image:
+                  tex: '%white'
+                  siz: ['$tooth_img_w', 0]
+                  pvt: [0.5, 0.5]
     - Obj:
       nam: 'score_txt'
       pos: [0, '!+':['$half_game_height', -20], 1]

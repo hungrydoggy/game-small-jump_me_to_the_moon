@@ -23,3 +23,13 @@ ActionMap:
               if (fanfare_source)
                 fanfare_source->play("fanfare");
             '''
+  'startStage':
+    Sequence:
+      chl:
+        - Wait:
+          dur: 2
+        - Script:
+          scr:
+            '''{(Object* owner)
+              owner->sendMessage("/camera/ui", "~hideBlackPannel");
+            '''

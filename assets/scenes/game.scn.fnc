@@ -51,16 +51,6 @@ FuncMap:
 
       getPlatforms(self);
     '''
-  '~computeInputMoveXByKey':
-    '''{(Scene* self)
-      float input_move_x = 0.f;
-      if (self->data_map().get("key_left_pressed", false))
-        input_move_x += -1.f;
-      if (self->data_map().get("key_right_pressed", false))
-        input_move_x += 1.f;
-      auto player = self->data_map().get<Object*>("player", nullptr);
-      player->data_map().set("input_move_x", input_move_x);
-    '''
   '%onKeyPressed':
     '''{(Scene* self, KeyEvent* event)
       switch (event->type) {
@@ -82,7 +72,6 @@ FuncMap:
         }
       }
 
-      self->sendMessage(self, "~computeInputMoveXByKey");
     '''
   '%onKeyReleased':
     '''{(Scene* self, KeyEvent* event)
@@ -105,27 +94,34 @@ FuncMap:
         }
       }
 
-      self->sendMessage(self, "~computeInputMoveXByKey");
     '''
   '%onUpdate':
     '''{(Scene* self, float delta_time)
+
+      float input_move_x = 0.f;
+      if (self->data_map().get("key_left_pressed", false))
+        input_move_x += -1.f;
+      if (self->data_map().get("key_right_pressed", false))
+        input_move_x += 1.f;
+
+      auto player = self->data_map().get<Object*>("player", nullptr);
+
       auto& pad_stat = g_project.gamepad_states()[0];
       if (pad_stat.is_connected) {
-        auto player = self->data_map().get<Object*>("player", nullptr);
-        auto input_down   = player->data_map().get("input_down"  , false);
-        auto input_jump   = player->data_map().get("input_jump"  , false);
-
-        auto input_move_x = player->data_map().get("input_move_x", 0.f  );
-        input_move_x += pad_stat.axes[(size_t)GamepadAxis::AXIS_LEFT_X];
+        input_move_x += math::clamp(pad_stat.axes[(size_t)GamepadAxis::AXIS_LEFT_X], -1.f, 1.f);
         if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_LEFT)
           input_move_x += -1.f;
         if (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_RIGHT)
           input_move_x +=  1.f;
-        player->data_map().set("input_move_x", input_move_x);
 
+        auto input_down = player->data_map().get("input_down", false);
+        auto input_jump = player->data_map().get("input_jump", false);
         player->data_map().set("input_down", input_down || (pad_stat.down_mask & (uint16_t)GamepadButton::BTN_DPAD_DOWN) != 0);
         player->data_map().set("input_jump", input_jump || (pad_stat.pressed_mask & ((uint16_t)GamepadButton::BTN_A | (uint16_t)GamepadButton::BTN_B)) != 0);
       }
+
+
+      player->data_map().set("input_move_x", math::clamp(input_move_x, -1.f, 1.f));
     '''
   'findLowestPlatform':
     '''{(Scene* self)->Object*
@@ -148,7 +144,7 @@ FuncMap:
     '''{(Scene* self, RandomPicker* picker)->Object*
 
       auto& platforms = *getPlatforms(self);
-      
+
       while (true) {
         auto idx = picker->pick();
         if (idx < 0)

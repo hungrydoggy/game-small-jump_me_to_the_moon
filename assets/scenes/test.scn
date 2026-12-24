@@ -27,24 +27,53 @@ Scene:
   chl:
     - Obj:
       nam: 'camera_preview'
-      vie:
-        ImageView:
-          tex: '%white'
-          siz: [200, 200]
-          pvt: [0.5, 0.5]
-      trt:
-        - DeviceCamera:
-          on_frame_size_changed:
-            '''{(DeviceCamera* self, uint32_t width, uint32_t height, void* user_data)
-              auto owner = self->owner();
-              if (width <= height) {
-                owner->scale({1.f, (float)height / width, 1.f});
-                owner->rotation(0.f, 0.f, 0.f, 1.f);
-              }else if (width > height) {
-                owner->scale({(float)width / height, 1.f, 1.f});
-                owner->rotation(0.f, 0.f, -90.f);
-              }
-            '''
+      acm:
+        ActionMap:
+          '_%onInit':
+            Sequence:
+              rpt: -1
+              chl:
+                - RotateTo:
+                  dur: 0.5
+                  val: [0, 0, 15]
+                - MoveTo:
+                  dur: 0.5
+                  val: [30, 10, 0]
+                - RotateTo:
+                  dur: 0.5
+                  val: [0, 0, 0]
+                - MoveTo:
+                  dur: 0.5
+                  val: [-30, -10, 0]
+                - RotateTo:
+                  dur: 0.5
+                  val: [0, 0, -15]
+                - MoveTo:
+                  dur: 0.5
+                  val: [0, 0, 0]
+                - RotateTo:
+                  dur: 0.5
+                  val: [0, 0, 0]
+      chl:
+        - Obj:
+          vie:
+            ImageView:
+              tex: '%white'
+              siz: [200, 200]
+              pvt: [0.5, 0.5]
+          trt:
+            - DeviceCamera:
+              on_frame_size_changed:
+                '''{(DeviceCamera* self, uint32_t width, uint32_t height, void* user_data)
+                  auto owner = self->owner();
+                  if (width <= height) {
+                    owner->scale({1.f, (float)height / width, 1.f});
+                    owner->rotation(0.f, 0.f, 0.f, 1.f);
+                  }else if (width > height) {
+                    owner->scale({(float)width / height, 1.f, 1.f});
+                    owner->rotation(0.f, 0.f, -90.f);
+                  }
+                '''
 
     - Obj:
       nam: 'groovebox_player'

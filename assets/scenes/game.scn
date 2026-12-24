@@ -20,16 +20,16 @@ Scene:
     'key_left_pressed' : false
     'key_right_pressed': false
 
-    'last_placed_platform_x'       : 0
-    'last_placed_platform_y'       : 0
-    'last_placed_platform_gap_xscl': 1
+    'last_placed_platform_x'       :   0
+    'last_placed_platform_y'       :   0
+    'last_placed_platform_gap_xscl':   1
     'max_platform_dy_above_screen':  300
     'min_platform_dy_below_screen':  -50
     'drop_start_dy_above_screen'  :  300
     'min_drop_dy_below_screen'    : -100
     'drop_padding_x'              :   50
 
-    'goal_height': 200#0
+    'goal_height': 2000
     'score': 0
     'life' : 5
     'coin' : 0
@@ -95,7 +95,7 @@ Scene:
                 '''
           'stage_clear_progress':
             Cooldown:
-              dur: 14
+              dur: 12
               exp:
                 '''{(CooldownManager* manager, CooldownData* data)
                   manager->owner()->sendMessage("/", "~onStageClearProgressEnd");
@@ -111,7 +111,7 @@ Scene:
       dat:
         'gap_min_x': 100
         'gap_max_x': 150
-        'gap_min_y': 50
+        'gap_min_y':  50
         'gap_max_y': 100
       pos: [0, 0, 1]
       chl:
@@ -147,6 +147,7 @@ Scene:
       chl:
         - '@objects/waterfall/platform.final.obj':
           atv: false
+          nam: '0'
           ref:
             'base_width': 90
 

@@ -2,6 +2,7 @@ App:
   name: 'fun_game'
 
   main_scene_path: 'scenes/game.scn'
+  #main_scene_path: 'scenes/test.scn'
   global_path: 'system/global.glb'
 
   memory_size_mb: 450
