@@ -47,23 +47,23 @@ struct VertexOutput {
 
 var<private> i_position_1: vec3<f32>;
 var<private> i_obj_idx_1: u32;
-@group(1) @binding(0) 
+@group(1) @binding(0)
 var<storage> obj_buff: ObjectBuffer;
 var<private> unnamed: gl_PerVertex = gl_PerVertex(vec4<f32>(0f, 0f, 0f, 1f), 1f, array<f32, 1>(), array<f32, 1>());
-@group(0) @binding(0) 
+@group(0) @binding(0)
 var<uniform> global_data: GlobalData;
 var<private> o_st: vec2<f32>;
 var<private> i_st_1: vec2<f32>;
 var<private> o_obj_idx: u32;
-@group(1) @binding(1) 
+@group(1) @binding(1)
 var sampler_0_: sampler;
-@group(1) @binding(2) 
+@group(1) @binding(2)
 var sampler_1_: sampler;
-@group(1) @binding(3) 
+@group(1) @binding(3)
 var sampler_2_: sampler;
-@group(1) @binding(4) 
+@group(1) @binding(4)
 var sampler_3_: sampler;
-@group(1) @binding(5) 
+@group(1) @binding(5)
 var texture_array: texture_2d_array<f32>;
 
 fn _computePrjPos_u0028_struct_u002d_ObjectData_u002d_mf44_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf4_u002d_vf2_u002d_vf2_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_u1_u002d_f1_u002d_f1_u002d_f1_u002d_f11_u003b_mf44_u003b(obj_data: ObjectData, projview_mat: mat4x4<f32>) -> vec4<f32> {
@@ -108,7 +108,7 @@ fn main_1() {
     return;
 }
 
-@vertex 
+@vertex
 fn main(@location(0) i_position: vec3<f32>, @location(2) i_obj_idx: u32, @location(1) i_st: vec2<f32>) -> VertexOutput {
     i_position_1 = i_position;
     i_obj_idx_1 = i_obj_idx;

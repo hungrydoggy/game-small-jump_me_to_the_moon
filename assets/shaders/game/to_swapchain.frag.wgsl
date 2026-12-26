@@ -1,9 +1,9 @@
-@group(0) @binding(2) 
+@group(0) @binding(2)
 var opaque_color_texture: texture_2d<f32>;
-@group(0) @binding(1) 
+@group(0) @binding(1)
 var color_sampler: sampler;
 var<private> i_texcoord_1: vec2<f32>;
-@group(0) @binding(3) 
+@group(0) @binding(3)
 var transparent_color_texture: texture_2d<f32>;
 var<private> o_color: vec4<f32>;
 
@@ -38,7 +38,7 @@ fn main_1() {
     return;
 }
 
-@fragment 
+@fragment
 fn main(@location(0) i_texcoord: vec2<f32>) -> @location(0) vec4<f32> {
     i_texcoord_1 = i_texcoord;
     main_1();

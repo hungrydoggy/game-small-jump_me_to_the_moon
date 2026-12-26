@@ -70,21 +70,21 @@ struct TransparentDrawCommandBuffer {
 }
 
 var<private> gl_GlobalInvocationID_1: vec3<u32>;
-@group(0) @binding(0) 
+@group(0) @binding(0)
 var<uniform> config: Config;
-@group(0) @binding(1) 
+@group(0) @binding(1)
 var<storage> obj_buff: ObjectBuffer;
-@group(0) @binding(4) 
+@group(0) @binding(4)
 var<storage, read_write> dynamic_vertex_buff: DynamicVertexBuffer;
-@group(0) @binding(2) 
+@group(0) @binding(2)
 var<storage> ref_vertex_buff: RefVertexBuffer;
-@group(0) @binding(5) 
+@group(0) @binding(5)
 var<storage, read_write> dynamic_index_buff: DynamicIndexBuffer;
-@group(0) @binding(3) 
+@group(0) @binding(3)
 var<storage> ref_index_buff: RefIndexBuffer;
-@group(1) @binding(0) 
+@group(1) @binding(0)
 var<storage, read_write> opaque_draw_cmd_buffer: OpaqueDrawCommandBuffer;
-@group(1) @binding(1) 
+@group(1) @binding(1)
 var<storage, read_write> transparent_draw_cmd_buffer: TransparentDrawCommandBuffer;
 
 fn main_1() {
@@ -141,7 +141,7 @@ fn main_1() {
         }
         continuing {
             let _e108 = vi;
-            vi = (_e108 + bitcast<u32>(1i));
+            vi = (_e108 + u32(1i));
         }
     }
     ii = 0u;
@@ -162,7 +162,7 @@ fn main_1() {
         }
         continuing {
             let _e131 = ii;
-            ii = (_e131 + bitcast<u32>(1i));
+            ii = (_e131 + u32(1i));
         }
     }
     let _e134 = obj_idx;
@@ -184,7 +184,7 @@ fn main_1() {
     return;
 }
 
-@compute @workgroup_size(256, 1, 1) 
+@compute @workgroup_size(256, 1, 1)
 fn main(@builtin(global_invocation_id) gl_GlobalInvocationID: vec3<u32>) {
     gl_GlobalInvocationID_1 = gl_GlobalInvocationID;
     main_1();

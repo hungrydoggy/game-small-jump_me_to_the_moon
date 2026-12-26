@@ -32,22 +32,22 @@ struct GlobalData {
     inv_proj_mat: mat4x4<f32>,
 }
 
-@group(1) @binding(5) 
+@group(1) @binding(5)
 var texture_array: texture_2d_array<f32>;
-@group(1) @binding(1) 
+@group(1) @binding(1)
 var sampler_0_: sampler;
-@group(1) @binding(2) 
+@group(1) @binding(2)
 var sampler_1_: sampler;
-@group(1) @binding(3) 
+@group(1) @binding(3)
 var sampler_2_: sampler;
-@group(1) @binding(4) 
+@group(1) @binding(4)
 var sampler_3_: sampler;
 var<private> i_st_3: vec2<f32>;
-@group(1) @binding(0) 
+@group(1) @binding(0)
 var<storage> obj_buff: ObjectBuffer;
 var<private> i_obj_idx_1: u32;
 var<private> o_color: vec4<f32>;
-@group(0) @binding(0) 
+@group(0) @binding(0)
 var<uniform> global_data: GlobalData;
 
 fn _sampleTextureGrad_u0028_u1_u003b_u1_u003b_vf2_u003b_vf2_u003b_vf2_u003b(tex_idx: ptr<function, u32>, sam_idx: ptr<function, u32>, uv: ptr<function, vec2<f32>>, uv_dx: ptr<function, vec2<f32>>, uv_dy: ptr<function, vec2<f32>>) -> vec4<f32> {
@@ -57,7 +57,7 @@ fn _sampleTextureGrad_u0028_u1_u003b_u1_u003b_vf2_u003b_vf2_u003b_vf2_u003b(tex_
     let _e54 = (*tex_idx);
     sample_coord = vec3<f32>(_e53.x, _e53.y, f32(_e54));
     let _e59 = (*sam_idx);
-    switch bitcast<i32>(_e59) {
+    switch i32(_e59) {
         case 0: {
             let _e70 = sample_coord;
             let _e71 = (*uv_dx);
@@ -301,9 +301,9 @@ fn main_1() {
     let _e99 = obj_data_2.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex;
     tex_idx_3 = (_e99 & 7u);
     let _e102 = obj_data_2.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex;
-    sam_idx_3 = ((_e102 >> bitcast<u32>(3i)) & 7u);
+    sam_idx_3 = ((_e102 >> u32(3i)) & 7u);
     let _e107 = obj_data_2.bpk_3oldvat_3vat_8vatprg_1sdf_3sam_3tex;
-    is_sdf = (((_e107 >> bitcast<u32>(6i)) & 1u) == 1u);
+    is_sdf = (((_e107 >> u32(6i)) & 1u) == 1u);
     let _e112 = is_sdf;
     if (_e112 == false) {
         let _e114 = obj_data_2;
@@ -333,7 +333,7 @@ fn main_1() {
     return;
 }
 
-@fragment 
+@fragment
 fn main(@location(0) i_st: vec2<f32>, @location(1) @interpolate(flat) i_obj_idx: u32) -> @location(0) vec4<f32> {
     i_st_3 = i_st;
     i_obj_idx_1 = i_obj_idx;

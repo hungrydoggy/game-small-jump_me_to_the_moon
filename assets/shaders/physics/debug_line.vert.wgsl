@@ -30,11 +30,11 @@ struct VertexOutput {
     @location(0) member: vec4<f32>,
 }
 
-@group(0) @binding(1) 
+@group(0) @binding(1)
 var<storage> unnamed: DebugLineBuffer;
 var<private> gl_VertexIndex_1: i32;
 var<private> unnamed_1: gl_PerVertex = gl_PerVertex(vec4<f32>(0f, 0f, 0f, 1f), 1f, array<f32, 1>(), array<f32, 1>());
-@group(0) @binding(0) 
+@group(0) @binding(0)
 var<uniform> global_data: GlobalData;
 var<private> out_color: vec4<f32>;
 
@@ -57,7 +57,7 @@ fn main_1() {
     return;
 }
 
-@vertex 
+@vertex
 fn main(@builtin(vertex_index) gl_VertexIndex: u32) -> VertexOutput {
     gl_VertexIndex_1 = i32(gl_VertexIndex);
     main_1();
