@@ -107,6 +107,7 @@ GpuTaskRunner:
 
       // set user_data as RunnerData
       auto world = g_engine_api.GpuTaskRunner_get_world(runner);
+      g_engine_api.World_alignStackOffset(world, alignof(RunnerData));
       auto runner_data = (RunnerData*)g_engine_api.World_pushStackAllocator(world, sizeof(RunnerData));
       ecs::ArrayOp::createStackArray(&runner_data->obj_data, g_engine_api.World_getStackAllocator(world), kMaxObjectCount);
       LOG_VAR(%u, sizeof(GpuObjectInputData));
