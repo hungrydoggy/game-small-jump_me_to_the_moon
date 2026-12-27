@@ -10,3 +10,8 @@ build/
 
 funtree_generated/
 *.code-workspace
+
+content
+assets/system/macroes
+assets/system/node_loader_format
+assets/system/shells
